@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- Project-specific: large files live on Google Drive, not GitHub ----
+data/raw/*
+data/processed/*
+!data/**/.gitkeep
+
+# model checkpoints and big outputs
+*.pt
+*.pth
+*.zip
+logs/
+
+# virtual environment
+.venv/
+
+# OS junk
+.DS_Store
+Thumbs.db

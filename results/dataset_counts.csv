@@ -1,0 +1,16 @@
+label,rows_raw,rows_clean,family,removed_pct
+BENIGN,2273097,2094360,Benign,7.9
+Bot,1966,1948,Bot,0.9
+FTP-Patator,7938,5931,BruteForce,25.3
+SSH-Patator,5897,3219,BruteForce,45.4
+DDoS,128027,128011,DDoS,0.0
+DoS Hulk,231073,172717,DoS,25.3
+DoS GoldenEye,10293,10286,DoS,0.1
+DoS slowloris,5796,5384,DoS,7.1
+DoS Slowhttptest,5499,5228,DoS,4.9
+PortScan,158930,90130,PortScan,43.3
+Infiltration,36,36,Rare,0.0
+Heartbleed,11,11,Rare,0.0
+Web Attack - Brute Force,1507,1470,WebAttack,2.5
+Web Attack - XSS,652,652,WebAttack,0.0
+Web Attack - Sql Injection,21,21,WebAttack,0.0

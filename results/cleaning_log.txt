@@ -1,0 +1,33 @@
+Found 8 CSV files:
+  Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv: 225,745 rows
+  Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv: 286,467 rows
+  Friday-WorkingHours-Morning.pcap_ISCX.csv: 191,033 rows
+  Monday-WorkingHours.pcap_ISCX.csv: 529,918 rows
+  Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv: 288,602 rows
+  Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv: 170,366 rows
+  Tuesday-WorkingHours.pcap_ISCX.csv: 445,909 rows
+  Wednesday-workingHours.pcap_ISCX.csv: 692,703 rows
+Total rows loaded: 2,830,743  |  columns: 79
+Dropped identifier/duplicate columns: ['Fwd Header Length.1']
+Removed rows with NaN/inf: 2,867
+Removed exact duplicate rows: 307,078
+Removed rows with identical features but conflicting labels: 1,394
+Dropped constant columns (8): ['Bwd PSH Flags', 'Bwd URG Flags', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
+Saved data/processed/clean.parquet
+Saved data/processed/clean.csv
+
+Final dataset: 2,519,404 rows, 69 features
+Benign: 2,094,360  |  Attack: 425,044
+
+Rows per family after cleaning:
+Family
+Benign        2094360
+DoS            193615
+DDoS           128011
+PortScan        90130
+BruteForce       9150
+WebAttack        2143
+Bot              1948
+Rare               47
+
+Also saved: results/dataset_counts.csv  |  results/cleaning_log.txt

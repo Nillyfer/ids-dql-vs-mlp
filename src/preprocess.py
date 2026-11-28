@@ -1,7 +1,7 @@
 """
 preprocess.py - Clean CIC-IDS2017 (MachineLearningCSV version).
 
-Run from the project root:
+Run from any folder:
     python src/preprocess.py
 
 Input : data/raw/**/*.csv            (the 8 CIC-IDS2017 CSV files)
@@ -16,13 +16,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RAW_DIR = Path("data/raw")
-OUT_FILE = Path("data/processed/clean.parquet")      # used by the code
-CSV_FILE = Path("data/processed/clean.csv")          # same data, human-readable
-SAMPLE_FILE = Path("data/processed/clean_sample.csv")  # small sample for Excel
+# Paths are relative to the project root, so this works from any folder.
+ROOT = Path(__file__).resolve().parents[1]
+RAW_DIR = ROOT / "data/raw"
+OUT_FILE = ROOT / "data/processed/clean.parquet"      # used by the code
+CSV_FILE = ROOT / "data/processed/clean.csv"          # same data, human-readable
+SAMPLE_FILE = ROOT / "data/processed/clean_sample.csv"  # small sample for Excel
 SAMPLE_ROWS = 1000
-COUNTS_FILE = Path("results/dataset_counts.csv")
-LOG_FILE = Path("results/cleaning_log.txt")
+COUNTS_FILE = ROOT / "results/dataset_counts.csv"
+LOG_FILE = ROOT / "results/cleaning_log.txt"
 
 # Columns that identify hosts/time instead of describing behaviour.
 # (Not present in MachineLearningCSV, but present in the TrafficLabelling
@@ -103,11 +105,12 @@ def main() -> None:
     feature_cols = [c for c in df.columns if c not in ("Label", "Family")]
     df[feature_cols] = df[feature_cols].apply(pd.to_numeric, errors="coerce")
 
-    # ---------- 4. Remove inf / NaN ----------
-    before = len(df)
+    # ---------- 4. Replace inf / NaN with the column mean (same as the paper) ----------
     df[feature_cols] = df[feature_cols].replace([np.inf, -np.inf], np.nan)
-    df = df.dropna(subset=feature_cols)
-    log(f"Removed rows with NaN/inf: {before - len(df):,}")
+    n_missing = int(df[feature_cols].isna().sum().sum())
+    rows_missing = int(df[feature_cols].isna().any(axis=1).sum())
+    df[feature_cols] = df[feature_cols].fillna(df[feature_cols].mean())
+    log(f"Replaced NaN/inf with the column mean: {n_missing:,} values in {rows_missing:,} rows")
 
     # ---------- 5. Remove duplicates ----------
     before = len(df)

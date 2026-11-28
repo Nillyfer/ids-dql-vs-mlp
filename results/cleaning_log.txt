@@ -9,25 +9,25 @@ Found 8 CSV files:
   Wednesday-workingHours.pcap_ISCX.csv: 692,703 rows
 Total rows loaded: 2,830,743  |  columns: 79
 Dropped identifier/duplicate columns: ['Fwd Header Length.1']
-Removed rows with NaN/inf: 2,867
-Removed exact duplicate rows: 307,078
-Removed rows with identical features but conflicting labels: 1,394
+Replaced NaN/inf with the column mean: 5,734 values in 2,867 rows
+Removed exact duplicate rows: 308,381
+Removed rows with identical features but conflicting labels: 1,396
 Dropped constant columns (8): ['Bwd PSH Flags', 'Bwd URG Flags', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
-Saved data/processed/clean.parquet
-Saved data/processed/clean.csv
+Saved /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/data/processed/clean.parquet
+Saved /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/data/processed/clean.csv
 
-Final dataset: 2,519,404 rows, 69 features
-Benign: 2,094,360  |  Attack: 425,044
+Final dataset: 2,520,966 rows, 69 features
+Benign: 2,095,786  |  Attack: 425,180
 
 Rows per family after cleaning:
 Family
-Benign        2094360
-DoS            193615
-DDoS           128011
-PortScan        90130
-BruteForce       9150
+Benign        2095786
+DoS            193617
+DDoS           128013
+PortScan        90255
+BruteForce       9152
 WebAttack        2143
-Bot              1948
+Bot              1953
 Rare               47
 
-Also saved: results/dataset_counts.csv  |  results/cleaning_log.txt
+Also saved: /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/results/dataset_counts.csv  |  /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/results/cleaning_log.txt

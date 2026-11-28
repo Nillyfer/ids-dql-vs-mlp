@@ -2,12 +2,19 @@
 splits.py - Hold-one-family-out train/val/test splits for CIC-IDS2017.
 
 Build and save every split once (can be run from any folder):
-    python src/splits.py              # build missing splits + summary table
-    python src/splits.py --rebuild    # rebuild all (only if clean.parquet changed)
+    python src/splits.py                    # setup "paper" (default)
+    python src/splits.py --setup extended   # setup "extended"
+    python src/splits.py --rebuild          # rebuild all (only if clean.parquet changed)
+
+Two setups:
+    paper    - matches Kara et al.: only Benign, DoS, DDoS, PortScan;
+               PortScan and DDoS held out; plain StandardScaler
+    extended - every family; 6 families held out; signed log + StandardScaler
 
 Use from other code (train.py, notebooks, ...):
     from splits import load_split, inner_folds
-    s = load_split("PortScan", seed=0)
+    s = load_split("PortScan", seed=0)                      # paper setup
+    s = load_split("Bot", seed=0, setup="extended")         # extended setup
     model.fit(s.X_train, s.y_train)
     scores = model.score(s.X_test)
     unseen = s.unseen_mask()          # True for test rows of the held-out family
@@ -48,29 +55,47 @@ SUMMARY_FILE = ROOT / "results/split_summary.csv"
 CONFIG_FILE = ROOT / "config.yaml"
 
 DEFAULTS = {
-    "holdout_families": ["DoS", "DDoS", "PortScan", "BruteForce", "WebAttack", "Bot"],
+    "setup": "paper",            # "paper" or "extended" (see SETUPS)
     "seeds": [0, 1, 2, 3, 4],
     "test_size": 0.20,           # share of known rows that go to test
     "val_size": 0.20,            # share of the remaining known rows that go to val
-    "scaler": "log_standard",    # "standard" | "log_standard" | "quantile"
     "drop_port": False,          # True = remove "Destination Port" from the features
     "never_holdout": ["Benign", "Rare"],   # never used as the unknown family
+}
+
+# Settings that differ between the two setups
+SETUPS = {
+    # Setup 1: same as the paper (4 classes, PortScan / DDoS unknown, StandardScaler)
+    "paper": {
+        "keep_families": ["Benign", "DoS", "DDoS", "PortScan"],
+        "holdout_families": ["PortScan", "DDoS"],
+        "scaler": "standard",
+    },
+    # Setup 2: our extension (every family)
+    "extended": {
+        "keep_families": None,   # None = keep every family
+        "holdout_families": ["DoS", "DDoS", "PortScan", "BruteForce", "WebAttack", "Bot"],
+        "scaler": "log_standard",    # "standard" | "log_standard" | "quantile"
+    },
 }
 META_COLS = ["Label", "Family", "y"]
 PORT_COL = "Destination Port"
 
 
-def load_config() -> dict:
-    """Defaults, overridden by the `splits:` section of config.yaml if it exists."""
+def load_config(setup: str | None = None) -> dict:
+    """Defaults + the chosen setup, overridden by the `splits:` section of config.yaml."""
     cfg = dict(DEFAULTS)
+    user = {}
     if CONFIG_FILE.exists():
         import yaml  # pip install pyyaml
-        user = yaml.safe_load(CONFIG_FILE.read_text()) or {}
-        cfg.update(user.get("splits") or {})
+        user = (yaml.safe_load(CONFIG_FILE.read_text()) or {}).get("splits") or {}
+    setup = setup or user.get("setup") or cfg["setup"]
+    if setup not in SETUPS:
+        raise ValueError(f"Unknown setup {setup!r}; choose from {list(SETUPS)}")
+    cfg.update(SETUPS[setup])
+    cfg.update(user)
+    cfg["setup"] = setup
     return cfg
-
-
-CFG = load_config()
 
 
 # ---------------------------------------------------------------- loading
@@ -103,49 +128,64 @@ def _split(idx: np.ndarray, size: float, strata: np.ndarray, seed: int):
 
 
 # ---------------------------------------------------------------- indices
-def _make_indices(fam: np.ndarray, holdout: str, seed: int):
-    unseen = np.flatnonzero(fam == holdout)
-    known = np.flatnonzero(fam != holdout)
-    known_rest, known_test = _split(known, CFG["test_size"], fam[known], seed)
-    train, val = _split(known_rest, CFG["val_size"], fam[known_rest], seed)
+def _kept_mask(fam: np.ndarray, cfg: dict) -> np.ndarray:
+    """True for rows of the families used in this setup."""
+    if cfg["keep_families"] is None:
+        return np.ones(len(fam), dtype=bool)
+    return np.isin(fam, cfg["keep_families"])
+
+
+def _make_indices(fam: np.ndarray, holdout: str, seed: int, cfg: dict):
+    kept = _kept_mask(fam, cfg)       # rows outside the setup's families are not used
+    unseen = np.flatnonzero(kept & (fam == holdout))
+    known = np.flatnonzero(kept & (fam != holdout))
+    known_rest, known_test = _split(known, cfg["test_size"], fam[known], seed)
+    train, val = _split(known_rest, cfg["val_size"], fam[known_rest], seed)
     test = np.concatenate([known_test, unseen])
     # train/val keep the shuffled order (important for DQL, which reads rows in order)
     return train, val, test
 
 
-def _check(fam, holdout, train, val, test, full_cover=True):
+def _check(fam, holdout, train, val, test, n_rows=None):
     assert not np.any(fam[train] == holdout), "held-out family leaked into train"
     assert not np.any(fam[val] == holdout), "held-out family leaked into val"
     all_idx = np.concatenate([train, val, test])
     assert len(np.unique(all_idx)) == len(all_idx), "a row appears in two splits"
-    if full_cover:
-        assert len(all_idx) == len(fam), "some rows are missing from the splits"
+    if n_rows is not None:
+        assert len(all_idx) == n_rows, "some rows are missing from the splits"
 
 
-def get_indices(holdout: str, seed: int, rebuild: bool = False):
+def get_indices(holdout: str, seed: int, rebuild: bool = False, setup: str | None = None):
     """Row indices (into clean.parquet) for train, val, test. Saved on first use."""
+    cfg = load_config(setup)
     _, meta, _ = _load()
     fam = meta["Family"].to_numpy()
-    allowed = sorted(set(np.unique(fam)) - set(CFG["never_holdout"]))
+    kept = _kept_mask(fam, cfg)
+    allowed = sorted(set(np.unique(fam[kept])) - set(cfg["never_holdout"]))
     if holdout not in allowed:
-        raise ValueError(f"Cannot hold out {holdout!r}; choose from {allowed}")
+        raise ValueError(f"Cannot hold out {holdout!r} in setup {cfg['setup']!r}; "
+                         f"choose from {allowed}")
 
-    path = SPLIT_DIR / f"{holdout}_seed{seed}.npz"
+    # Each setup has its own folder: data/processed/splits/paper/, .../extended/
+    path = SPLIT_DIR / cfg["setup"] / f"{holdout}_seed{seed}.npz"
     if path.exists() and not rebuild:
         z = np.load(path)
         same = (int(z["n_rows"]) == len(fam)
-                and float(z["test_size"]) == CFG["test_size"]
-                and float(z["val_size"]) == CFG["val_size"])
+                and float(z["test_size"]) == cfg["test_size"]
+                and float(z["val_size"]) == cfg["val_size"])
         if not same:
             raise SystemExit(f"{path.name} was built with different data or sizes; "
                              "run `python src/splits.py --rebuild`")
         train, val, test = z["train"], z["val"], z["test"]
     else:
-        train, val, test = _make_indices(fam, holdout, seed)
+        train, val, test = _make_indices(fam, holdout, seed, cfg)
         path.parent.mkdir(parents=True, exist_ok=True)
+        # n_rows = rows in clean.parquet (to detect stale files)
+        # n_used = rows this setup uses (train + val + test)
         np.savez_compressed(path, train=train, val=val, test=test, n_rows=len(fam),
-                            test_size=CFG["test_size"], val_size=CFG["val_size"])
-    _check(fam, holdout, train, val, test)
+                            n_used=len(train) + len(val) + len(test),
+                            test_size=cfg["test_size"], val_size=cfg["val_size"])
+    _check(fam, holdout, train, val, test, n_rows=int(kept.sum()))
     return train, val, test
 
 
@@ -222,16 +262,18 @@ def _assemble(holdout, seed, train, val, test, scaler_kind, drop_port) -> Split:
 
 # ---------------------------------------------------------------- public API
 def load_split(holdout: str, seed: int, scaler: str | None = None,
-               drop_port: bool | None = None) -> Split:
+               drop_port: bool | None = None, setup: str | None = None) -> Split:
     """Scaled train/val/test for one held-out family and seed."""
-    train, val, test = get_indices(holdout, seed)
+    cfg = load_config(setup)
+    train, val, test = get_indices(holdout, seed, setup=cfg["setup"])
     return _assemble(holdout, seed, train, val, test,
-                     scaler or CFG["scaler"],
-                     CFG["drop_port"] if drop_port is None else drop_port)
+                     scaler or cfg["scaler"],
+                     cfg["drop_port"] if drop_port is None else drop_port)
 
 
 def inner_folds(holdout: str, seed: int, families: list[str] | None = None,
-                scaler: str | None = None, drop_port: bool | None = None):
+                scaler: str | None = None, drop_port: bool | None = None,
+                setup: str | None = None):
     """Leave-one-family-out folds INSIDE the known families, for choosing costs.
 
     For each known attack family G (treated as a pseudo-unknown attack):
@@ -241,10 +283,11 @@ def inner_folds(holdout: str, seed: int, families: list[str] | None = None,
     The outer test set, and so the real held-out family, is never touched.
     Each fold is a Split with .holdout == G, so evaluation code works unchanged.
     """
+    cfg = load_config(setup)
     _, meta, _ = _load()
     fam = meta["Family"].to_numpy()
-    train, val, _ = get_indices(holdout, seed)
-    known = sorted(set(np.unique(fam[train])) - set(CFG["never_holdout"]))
+    train, val, _ = get_indices(holdout, seed, setup=cfg["setup"])
+    known = sorted(set(np.unique(fam[train])) - set(cfg["never_holdout"]))
     for g in (families or known):
         if g not in known:
             raise ValueError(f"{g!r} is not a known family here; choose from {known}")
@@ -253,42 +296,49 @@ def inner_folds(holdout: str, seed: int, families: list[str] | None = None,
         val_known = val[~va_g]
         inner_val, inner_test_known = _split(val_known, 0.5, fam[val_known], seed)
         inner_test = np.concatenate([inner_test_known, train[tr_g], val[va_g]])
-        _check(fam, g, train[~tr_g], inner_val, inner_test, full_cover=False)
+        _check(fam, g, train[~tr_g], inner_val, inner_test)
         yield _assemble(g, seed, train[~tr_g], inner_val, inner_test,
-                        scaler or CFG["scaler"],
-                        CFG["drop_port"] if drop_port is None else drop_port)
+                        scaler or cfg["scaler"],
+                        cfg["drop_port"] if drop_port is None else drop_port)
 
 
 # ---------------------------------------------------------------- CLI
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build and save hold-one-family-out splits.")
     ap.add_argument("--rebuild", action="store_true", help="rebuild even if saved")
+    ap.add_argument("--setup", choices=list(SETUPS), default=None,
+                    help="which setup to build (default: paper, or config.yaml)")
     args = ap.parse_args()
+    cfg = load_config(args.setup)
 
     _, meta, feats = _load()
     fam = meta["Family"].to_numpy()
-    print(f"Loaded {len(fam):,} rows, {len(feats)} features")
-    print("Rows per family:\n" + pd.Series(fam).value_counts().to_string() + "\n")
+    kept = _kept_mask(fam, cfg)
+    print(f"Setup: {cfg['setup']}  |  scaler: {cfg['scaler']}")
+    print(f"Loaded {len(fam):,} rows, {len(feats)} features; "
+          f"using {kept.sum():,} rows from {cfg['keep_families'] or 'every family'}")
+    print("Rows per family:\n" + pd.Series(fam[kept]).value_counts().to_string() + "\n")
 
     rows = []
-    for h in CFG["holdout_families"]:
-        for s in CFG["seeds"]:
-            tr, va, te = get_indices(h, s, rebuild=args.rebuild)
+    for h in cfg["holdout_families"]:
+        for s in cfg["seeds"]:
+            tr, va, te = get_indices(h, s, rebuild=args.rebuild, setup=cfg["setup"])
             for part, idx in (("train", tr), ("val", va), ("test", te)):
                 for f, n in pd.Series(fam[idx]).value_counts().items():
                     rows.append({"holdout": h, "seed": s, "split": part, "family": f, "rows": n})
             print(f"{h:<11} seed {s}: train {len(tr):>9,}  val {len(va):>8,}  "
                   f"test {len(te):>9,}  (held-out rows in test: {(fam[te] == h).sum():,})")
 
-    SUMMARY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    summary_file = SUMMARY_FILE.with_name(f"split_summary_{cfg['setup']}.csv")
+    summary_file.parent.mkdir(parents=True, exist_ok=True)
     summary = (pd.DataFrame(rows)
                .pivot_table(index=["holdout", "seed", "family"], columns="split",
                             values="rows", fill_value=0)[["train", "val", "test"]])
-    summary.to_csv(SUMMARY_FILE)
-    print(f"\nSaved {SUMMARY_FILE}")
+    summary.to_csv(summary_file)
+    print(f"\nSaved {summary_file}")
 
     # End-to-end check of the scaled arrays on the first split
-    s = load_split(CFG["holdout_families"][0], CFG["seeds"][0])
+    s = load_split(cfg["holdout_families"][0], cfg["seeds"][0], setup=cfg["setup"])
     print(f"Scaled check ({s.holdout}, seed {s.seed}): {s.X_train.shape[1]} features, "
           f"train mean {s.X_train.mean():.3f}, train std {s.X_train.std():.3f}, "
           f"NaN/inf in test: {not np.isfinite(s.X_test).all()}")

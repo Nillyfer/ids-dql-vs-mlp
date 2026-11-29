@@ -37,8 +37,8 @@ ids-dql-vs-mlp/
 ├── results/
 │   ├── dataset_counts.csv # rows per label before and after cleaning
 │   ├── cleaning_log.txt   # rows removed at each cleaning step
-│   ├── raw/               # one JSON per run
-│   └── summary.csv        # mean ± std over seeds
+│   ├── runs_<setup>.csv   # one row per run (model, family, seed, metrics)
+│   └── summary_<setup>.csv # mean ± std over seeds
 ├── notebooks/             # 01_eda.ipynb, 02_figures.ipynb
 └── report/                # LaTeX source (IEEE two-column)
 ```
@@ -101,7 +101,7 @@ python src/train.py --model mlp --family DoS --seed 0   # TODO confirm arguments
 
 ## Results
 
-TODO: add the main results table, or point to `results/summary.csv` and the report.
+TODO: add the main results table, or point to `results/summary_paper.csv` and the report.
 
 ## References
 

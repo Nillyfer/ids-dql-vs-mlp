@@ -1,5 +1,5 @@
-,,accuracy,accuracy,precision,precision,recall,recall,f1,f1,recall_unseen,recall_unseen,false_positive_rate,false_positive_rate,predict_time_s,predict_time_s,train_time_s,train_time_s
-,,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
-holdout,model,,,,,,,,,,,,,,,,
-DDoS,rf,0.9223,0.0,0.9992,0.0001,0.7466,0.0001,0.8546,0.0001,0.635,0.0002,0.0003,0.0,0.4617,0.1148,69.2375,2.9901
-PortScan,rf,0.8427,0.0,0.9994,0.0,0.4165,0.0,0.5879,0.0,0.0016,0.0,0.0001,0.0,0.3719,0.0228,69.1144,2.0916
+,,accuracy,accuracy,precision,precision,recall,recall,f1,f1,recall_unseen,recall_unseen,false_positive_rate,false_positive_rate,predict_time_s,predict_time_s,train_time_s,train_time_s,recall_known,recall_known,tp,tp,fp,fp,tn,tn,fn,fn
+,,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+holdout,model,,,,,,,,,,,,,,,,,,,,,,,,,,
+DDoS,rf,0.9223,0.0,0.9992,0.0001,0.7466,0.0001,0.8546,0.0001,0.635,0.0002,0.0003,0.0,0.362,0.0154,63.7181,2.2097,0.9983,0.0003,137966.6,20.8878,116.4,12.3814,419041.6,12.3814,46820.4,20.8878
+PortScan,rf,0.8427,0.0,0.9994,0.0,0.4165,0.0,0.5879,0.0,0.0016,0.0,0.0001,0.0,0.3371,0.0127,64.3178,1.3669,0.9986,0.0001,64375.6,6.6933,35.8,3.0332,419122.2,3.0332,90205.4,6.6933

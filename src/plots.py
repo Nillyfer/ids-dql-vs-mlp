@@ -1,0 +1,347 @@
+"""
+plots.py - Figures and tables for the report, made from the CSVs in results/.
+
+Run from the project root, after run_all.py (and tune.py for the tuning plots):
+    python src/plots.py                  # paper setup
+    python src/plots.py --setup extended
+
+Saves to report/figures/<setup>/ (each figure as .png and .pdf):
+    main_metrics       F1, recall on the unknown family and FPR per model
+    known_vs_unseen    recall on known attacks vs on the unknown family
+    cost_vs_f1         training time vs F1
+    seed_spread        every run (one dot per seed), to show the spread
+    dataset            rows per family after cleaning
+    tuning_tradeoff    inner recall_unseen vs FPR of every tuning trial
+and results/report_table_<setup>.csv (mean +- std per model, ready to paste).
+
+A figure is skipped (with a message) when its input file does not exist yet.
+"""
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+import matplotlib.ticker
+
+matplotlib.use("Agg")   # no window, only files
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# ---------- Style ----------
+# One fixed color per model (the same in every figure), from a palette checked
+# for colorblind separation. Four of these are light on white, so bars get
+# value labels and every figure has a legend.
+MODEL_ORDER = ["dql", "mlp", "mlp_cost", "mlp_tuned", "rf"]
+MODEL_COLORS = {
+    "dql": "#257de0",        # blue
+    "mlp": "#f47230",        # orange
+    "mlp_cost": "#00b894",   # aqua
+    "mlp_tuned": "#f2a600",  # yellow
+    "rf": "#ee7fac",         # magenta
+}
+MODEL_LABELS = {"dql": "DQL", "mlp": "MLP", "mlp_cost": "MLP (cost)",
+                "mlp_tuned": "MLP (tuned)", "rf": "RF"}
+MODEL_MARKERS = {"dql": "o", "mlp": "s", "mlp_cost": "D", "mlp_tuned": "^", "rf": "v"}
+TEXT = "#191919"
+TEXT_SECONDARY = "#666666"
+GRID = "#e5e5e5"
+# Sequential blue ramp (light -> dark), for ordered values like the threshold
+BLUES = ["#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"]
+
+plt.rcParams.update({
+    "font.size": 9,
+    "axes.edgecolor": TEXT_SECONDARY,
+    "axes.labelcolor": TEXT,
+    "axes.titlesize": 10,
+    "axes.titleweight": "bold",
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "axes.grid.axis": "y",
+    "grid.color": GRID,
+    "grid.linewidth": 0.8,
+    "axes.axisbelow": True,
+    "xtick.color": TEXT_SECONDARY,
+    "ytick.color": TEXT_SECONDARY,
+    "legend.frameon": False,
+    "figure.dpi": 100,
+    "savefig.dpi": 200,
+    "savefig.bbox": "tight",
+})
+
+
+def models_in(table):
+    """Models present in a table, in the fixed order."""
+    return [m for m in MODEL_ORDER if m in set(table["model"])]
+
+
+def label(model, runs=None):
+    """Legend name; says how many seeds when a model has fewer than the others."""
+    name = MODEL_LABELS.get(model, model)
+    if runs is not None:
+        seeds = runs.groupby("model")["seed"].nunique()
+        if seeds[model] < seeds.max():
+            name += f" ({seeds[model]} seed{'s' if seeds[model] > 1 else ''})"
+    return name
+
+
+def save(fig, out_dir, name):
+    for ext in ("png", "pdf"):
+        fig.savefig(out_dir / f"{name}.{ext}")
+    plt.close(fig)
+    print(f"  saved {name}")
+
+
+def read(path):
+    if not path.exists():
+        print(f"  skipped: {path.relative_to(ROOT)} not found")
+        return None
+    return pd.read_csv(path)
+
+
+def grouped_bars(ax, runs, metric, holdouts, models):
+    """Bars per held-out family (groups) and model (bars), with std over seeds."""
+    stats = runs.groupby(["holdout", "model"])[metric].agg(["mean", "std"])
+    width = 0.8 / len(models)
+    for i, model in enumerate(models):
+        x = np.arange(len(holdouts)) + (i - (len(models) - 1) / 2) * width
+        mean = [stats["mean"].get((h, model), np.nan) for h in holdouts]
+        std = [stats["std"].get((h, model), np.nan) for h in holdouts]
+        ax.bar(x, mean, width, color=MODEL_COLORS[model], label=label(model, runs),
+                      edgecolor="white", linewidth=1)   # white gap between bars
+        ax.errorbar(x, mean, yerr=np.nan_to_num(std), fmt="none", ecolor=TEXT_SECONDARY,
+                    elinewidth=0.8, capsize=2)
+    ax.set_xticks(np.arange(len(holdouts)), holdouts)
+    ax.set_xlabel("Unknown (held-out) family")
+    ax.tick_params(axis="x", length=0)
+
+
+# ---------- Figures from runs_<setup>.csv ----------
+def plot_main_metrics(runs, out_dir):
+    holdouts, models = sorted(runs["holdout"].unique()), models_in(runs)
+    panels = [("f1", "F1 (whole test set)", (0, 1)),
+              ("recall_unseen", "Recall on the unknown family", (0, 1)),
+              ("false_positive_rate", "False positive rate (benign)", None)]
+    fig, axes = plt.subplots(1, 3, figsize=(max(9, 2.2 * len(holdouts) * 1.5), 3.2))
+    for ax, (metric, title, ylim) in zip(axes, panels):
+        grouped_bars(ax, runs, metric, holdouts, models)
+        ax.set_title(title, loc="left")
+        if ylim:
+            ax.set_ylim(*ylim)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
+               bbox_to_anchor=(0.5, -0.1), ncol=len(models))
+    fig.text(0.0, -0.16, "Bars: mean over seeds; whiskers: standard deviation. "
+             f"Exact values: results/report_table_<setup>.csv.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "main_metrics")
+
+
+def plot_known_vs_unseen(runs, out_dir):
+    holdouts, models = sorted(runs["holdout"].unique()), models_in(runs)
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.2 * len(holdouts), 3.2), sharey=True,
+                             squeeze=False)
+    means = runs.groupby(["holdout", "model"])[["recall_known", "recall_unseen"]].mean()
+    for ax, holdout in zip(axes[0], holdouts):
+        x = np.arange(len(models))
+        for offset, metric, hatch in [(-0.2, "recall_known", None),
+                                      (0.2, "recall_unseen", "////")]:
+            values = [means[metric].get((holdout, m), np.nan) for m in models]
+            bars = ax.bar(x + offset, values, 0.4, color=[MODEL_COLORS[m] for m in models],
+                          hatch=hatch, edgecolor="white", linewidth=1)
+            for bar, value in zip(bars, values):
+                ax.annotate(f"{value:.2f}", (bar.get_x() + bar.get_width() / 2, value),
+                            xytext=(0, 2), textcoords="offset points", ha="center",
+                            fontsize=6.5, color=TEXT)
+        ax.set_xticks(x, [label(m) for m in models], rotation=20, ha="right")
+        ax.tick_params(axis="x", length=0)
+        ax.set_title(f"{holdout} unknown", loc="left")
+        ax.set_ylim(0, 1.1)
+    axes[0][0].set_ylabel("Recall (mean over seeds)")
+    # Legend for the two bar styles (color already names the model on the x axis)
+    from matplotlib.patches import Patch
+    handles = [Patch(facecolor="#bbbbbb", edgecolor="white", label="Known attacks (seen in training)"),
+               Patch(facecolor="#bbbbbb", edgecolor="white", hatch="////",
+                     label="Unknown family (zero-day)")]
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.1), ncol=2)
+    save(fig, out_dir, "known_vs_unseen")
+
+
+def plot_cost_vs_f1(runs, out_dir, tuning_time=None):
+    holdouts, models = sorted(runs["holdout"].unique()), models_in(runs)
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.6 * len(holdouts), 3.4),
+                             squeeze=False)
+    # Median time: a few runs were slowed down by the machine being busy
+    stats = runs.groupby(["holdout", "model"]).agg(time=("train_time_s", "median"),
+                                                   f1=("f1", "mean"))
+    for ax, holdout in zip(axes[0], holdouts):
+        for model in models:
+            if (holdout, model) not in stats.index:
+                continue
+            t, f1 = stats.loc[(holdout, model)]
+            ax.scatter(t, f1, s=60, color=MODEL_COLORS[model], marker=MODEL_MARKERS[model],
+                       edgecolor="white", linewidth=1.5, zorder=3, label=label(model, runs))
+            below = model == "mlp_cost"   # MLP and MLP (cost) often sit close together
+            ax.annotate(label(model), (t, f1), xytext=(6, -11 if below else 4),
+                        textcoords="offset points", fontsize=7.5, color=TEXT)
+            # Tuned MLP: also show training + tuning time, joined by a line
+            if model == "mlp_tuned" and tuning_time is not None:
+                row = tuning_time[tuning_time["holdout"] == holdout]
+                if len(row):
+                    total = t + row["tuning_time_s"].iloc[0]
+                    ax.plot([t, total], [f1, f1], color=TEXT_SECONDARY, lw=1, ls=":", zorder=2)
+                    ax.scatter(total, f1, s=60, facecolor="white", edgecolor=MODEL_COLORS[model],
+                               marker=MODEL_MARKERS[model], linewidth=1.5, zorder=3)
+                    ax.annotate("+ tuning", (total, f1), xytext=(6, -9),
+                                textcoords="offset points", fontsize=7.5, color=TEXT_SECONDARY)
+        ax.set_xscale("log")
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        ax.margins(x=0.25, y=0.15)
+        ax.grid(True, axis="both")
+        ax.set_title(f"{holdout} unknown", loc="left")
+        ax.set_xlabel("Training time (s, median over seeds, log scale)")
+        ax.set_ylabel("F1 (mean over seeds)")
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.08),
+               ncol=len(labels), fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "cost_vs_f1")
+
+
+def plot_seed_spread(runs, out_dir):
+    holdouts, models = sorted(runs["holdout"].unique()), models_in(runs)
+    metrics = [("f1", "F1"), ("recall_unseen", "Recall on the unknown family")]
+    fig, axes = plt.subplots(len(metrics), len(holdouts),
+                             figsize=(4.2 * len(holdouts), 2.6 * len(metrics)), squeeze=False)
+    rng = np.random.default_rng(0)   # small sideways jitter so dots do not hide each other
+    for row, (metric, name) in enumerate(metrics):
+        for col, holdout in enumerate(holdouts):
+            ax = axes[row][col]
+            for i, model in enumerate(models):
+                values = runs[(runs["holdout"] == holdout) & (runs["model"] == model)][metric]
+                ax.scatter(i + rng.uniform(-0.12, 0.12, len(values)), values, s=22,
+                           color=MODEL_COLORS[model], marker=MODEL_MARKERS[model],
+                           edgecolor="white", linewidth=0.8, zorder=3)
+                if len(values):
+                    ax.hlines(values.mean(), i - 0.25, i + 0.25, color=TEXT, lw=1, zorder=4)
+            ax.set_xticks(range(len(models)), [label(m) for m in models], rotation=20, ha="right")
+            ax.tick_params(axis="x", length=0)
+            if row == 0:
+                ax.set_title(f"{holdout} unknown", loc="left")
+            if col == 0:
+                ax.set_ylabel(name)
+    fig.text(0.0, -0.03, "Each dot is one seed; the black line is the mean.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "seed_spread")
+
+
+def report_table(runs, setup):
+    """mean +- std per held-out family and model, for the report."""
+    metrics = ["accuracy", "precision", "recall", "f1", "recall_known", "recall_unseen",
+               "false_positive_rate", "roc_auc_unseen", "recall_unseen_at_1pct_fpr",
+               "train_time_s"]
+    metrics = [m for m in metrics if m in runs.columns]
+    rows = []
+    for (holdout, model), group in runs.groupby(["holdout", "model"]):
+        row = {"holdout": holdout, "model": MODEL_LABELS.get(model, model),
+               "seeds": group["seed"].nunique()}
+        for m in metrics:
+            values = group[m].dropna()
+            if values.empty:
+                row[m] = ""
+            elif len(values) == 1:
+                row[m] = f"{values.mean():.4f}"
+            else:
+                row[m] = f"{values.mean():.4f} ± {values.std():.4f}"
+        rows.append(row)
+    out = ROOT / f"results/report_table_{setup}.csv"
+    pd.DataFrame(rows).to_csv(out, index=False)
+    print(f"  saved {out.relative_to(ROOT)}")
+
+
+# ---------- Figures from the other result files ----------
+def plot_dataset(counts, out_dir):
+    per_family = counts.groupby("family")["rows_clean"].sum().sort_values()
+    fig, ax = plt.subplots(figsize=(5.5, 3))
+    bars = ax.barh(per_family.index, per_family.values, color=MODEL_COLORS["dql"], height=0.6)
+    for bar, value in zip(bars, per_family.values):
+        ax.annotate(f"{value:,.0f}", (value, bar.get_y() + bar.get_height() / 2),
+                    xytext=(3, 0), textcoords="offset points", va="center", fontsize=7.5,
+                    color=TEXT)
+    ax.set_xscale("log")
+    ax.grid(True, axis="x")
+    ax.grid(False, axis="y")
+    ax.set_xlabel("Rows after cleaning (log scale)")
+    ax.set_title("CIC-IDS2017 rows per family", loc="left")
+    save(fig, out_dir, "dataset")
+
+
+def plot_tuning_tradeoff(tuning, out_dir, setup):
+    holdouts = sorted(tuning["holdout"].unique())
+    thresholds = sorted(tuning["threshold"].unique(), reverse=True)   # 0.5 ... 0.01
+    colors = dict(zip(thresholds, BLUES[:len(thresholds)]))
+    config_file = ROOT / f"results/mlp_tuned_{setup}.json"
+    chosen = json.loads(config_file.read_text()) if config_file.exists() else {}
+
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.2 * len(holdouts), 3.4), sharey=True,
+                             squeeze=False)
+    for ax, holdout in zip(axes[0], holdouts):
+        trials = tuning[tuning["holdout"] == holdout]
+        for t in thresholds:
+            part = trials[trials["threshold"] == t]
+            ax.scatter(part["inner_fpr"], part["inner_recall_unseen"], s=18, color=colors[t],
+                       edgecolor="white", linewidth=0.6, label=f"threshold {t}", zorder=3)
+        # The setting tune.py picked (highest inner F1)
+        best = trials.sort_values(["inner_f1", "inner_recall_unseen"], ascending=False).iloc[0]
+        ax.scatter(best["inner_fpr"], best["inner_recall_unseen"], s=90, facecolor="none",
+                   edgecolor=TEXT, linewidth=1.4, zorder=4)
+        ax.annotate(f"chosen (threshold {chosen.get(holdout, {}).get('threshold', best['threshold'])})",
+                    (best["inner_fpr"], best["inner_recall_unseen"]), xytext=(-10, 14),
+                    textcoords="offset points", fontsize=7.5, color=TEXT, ha="right",
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1),
+                    arrowprops=dict(arrowstyle="-", color=TEXT, lw=0.8), zorder=5)
+        ax.set_xscale("symlog", linthresh=0.01)
+        ax.grid(True, axis="both")
+        ax.set_title(f"{holdout} unknown (inner folds)", loc="left")
+        ax.set_xlabel("Inner false positive rate")
+    axes[0][0].set_ylabel("Inner recall on pretend zero-day")
+    axes[0][-1].legend(loc="lower right", fontsize=7)
+    fig.text(0.0, -0.06, "Each dot is one tuning trial scored at one threshold.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    save(fig, out_dir, "tuning_tradeoff")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--setup", choices=["paper", "extended"], default="paper")
+    args = parser.parse_args()
+
+    out_dir = ROOT / f"report/figures/{args.setup}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"Writing figures to {out_dir.relative_to(ROOT)}")
+
+    runs = read(ROOT / f"results/runs_{args.setup}.csv")
+    tuning_time = read(ROOT / f"results/tuning_time_{args.setup}.csv")
+    if runs is not None:
+        plot_main_metrics(runs, out_dir)
+        plot_known_vs_unseen(runs, out_dir)
+        plot_cost_vs_f1(runs, out_dir, tuning_time)
+        plot_seed_spread(runs, out_dir)
+        report_table(runs, args.setup)
+
+    counts = read(ROOT / "results/dataset_counts.csv")
+    if counts is not None:
+        plot_dataset(counts, out_dir)
+
+    tuning = read(ROOT / f"results/tuning_{args.setup}.csv")
+    if tuning is not None:
+        plot_tuning_tradeoff(tuning, out_dir, args.setup)
+
+
+if __name__ == "__main__":
+    main()

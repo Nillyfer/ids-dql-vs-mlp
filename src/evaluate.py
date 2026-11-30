@@ -5,16 +5,28 @@ Labels: 0 = benign, 1 = attack (attack is the positive class).
 """
 import time
 
+import numpy as np
 import pandas as pd
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
-                             precision_score, recall_score)
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
+                             recall_score, roc_auc_score, roc_curve)
 
 
-def compute_metrics(y_true, y_pred, unseen_mask):
+def attack_scores(model, X):
+    """A score per row: higher = more likely attack. None if the model has none."""
+    if hasattr(model, "predict_proba"):          # RF and other scikit-learn models
+        return model.predict_proba(X)[:, 1]
+    try:
+        return np.asarray(model.score(X))        # DQL: Q(attack) - Q(benign)
+    except (TypeError, AttributeError):
+        return None
+
+
+def compute_metrics(y_true, y_pred, unseen_mask, scores=None):
     """
     y_true      : true labels of the test rows
     y_pred      : predicted labels of the test rows
     unseen_mask : True for test rows from the held-out (zero-day) family
+    scores      : optional attack scores, for the threshold-free metrics
     """
     benign = y_true == 0
     # Known attacks: attack rows from families the model saw during training
@@ -23,7 +35,7 @@ def compute_metrics(y_true, y_pred, unseen_mask):
     # Overall confusion-matrix counts (labels fixed so it is always 2x2)
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
 
-    return {
+    res = {
         # Same four metrics as the paper
         "accuracy": accuracy_score(y_true, y_pred),
         "precision": precision_score(y_true, y_pred, zero_division=0),
@@ -44,20 +56,34 @@ def compute_metrics(y_true, y_pred, unseen_mask):
         "fp": fp,
         "tn": tn,
         "fn": fn,
+
+        # Counts for the held-out (zero-day) family only
+        "unseen_caught": (y_pred[unseen_mask] == 1).sum(),
+        "unseen_total": unseen_mask.sum(),
     }
+
+    # Threshold-free metrics: compare models at the same false-alarm level
+    if scores is not None:
+        res["roc_auc"] = roc_auc_score(y_true, scores)
+        m = unseen_mask | benign                       # unknown attacks vs benign only
+        res["roc_auc_unseen"] = roc_auc_score(y_true[m], scores[m])
+        fpr, tpr, _ = roc_curve(y_true[m], scores[m])
+        res["recall_unseen_at_1pct_fpr"] = tpr[fpr <= 0.01].max()
+    return res
 
 
 def evaluate_model(model, split):
     """Predict the test rows of a split and return the metrics."""
-    start = time.time()
-    y_pred = model.predict(split.X_test)
-    predict_time = time.time() - start
+    start = time.perf_counter()
+    y_pred = np.asarray(model.predict(split.X_test))
+    predict_time = time.perf_counter() - start
 
-    results = compute_metrics(split.y_test, y_pred, split.unseen_mask())
+    scores = attack_scores(model, split.X_test)
+    results = compute_metrics(split.y_test, y_pred, split.unseen_mask(), scores)
     results["predict_time_s"] = predict_time
 
     # numpy numbers -> plain Python numbers (counts stay whole numbers)
-    counts = {"tp", "fp", "tn", "fn"}
+    counts = {"tp", "fp", "tn", "fn", "unseen_caught", "unseen_total"}
     return {name: int(value) if name in counts else float(value)
             for name, value in results.items()}
 

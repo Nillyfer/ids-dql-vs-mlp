@@ -8,14 +8,16 @@ import time
 
 from models.mlp import train_mlp, train_mlp_cost, train_mlp_tuned
 from models.rf import train_rf
+from models.dql import train_dql
 from tune import load_tuned_config
 
-# Training function for each model (add dql here later)
+# Training function for each model
 MODELS = {
     "rf": train_rf,
     "mlp": train_mlp,
     "mlp_cost": train_mlp_cost,
     "mlp_tuned": train_mlp_tuned,   # needs results/mlp_tuned_<setup>.json from tune.py
+    "dql": train_dql,
 }
 
 # Models that also get the validation set (to watch the validation loss).

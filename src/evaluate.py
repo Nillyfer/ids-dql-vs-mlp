@@ -17,7 +17,7 @@ def attack_scores(model, X):
         return model.predict_proba(X)[:, 1]
     try:
         return np.asarray(model.score(X))        # DQL: Q(attack) - Q(benign)
-    except TypeError:
+    except (TypeError, AttributeError):
         return None
 
 

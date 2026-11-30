@@ -12,12 +12,15 @@ Q-values. Using the same class for both keeps the two models identical in size.
 from torch import nn
 
 
-def build_network(n_features, n_outputs=2, hidden_sizes=(128, 64, 32)):
+def build_network(n_features, n_outputs=2, hidden_sizes=(128, 64, 32), dropout=0.0):
+    """dropout > 0 adds a Dropout layer after each hidden layer (0 = paper setup)."""
     layers = []
     size_in = n_features
     for size_out in hidden_sizes:
         layers.append(nn.Linear(size_in, size_out))
         layers.append(nn.ReLU())
+        if dropout > 0:
+            layers.append(nn.Dropout(dropout))
         size_in = size_out
 
     # Last layer is linear (no activation)

@@ -61,7 +61,7 @@ def main():
                 print(f"\n{model_name} | held-out: {family} | seed: {seed}")
 
                 # ---------- 2. Train ----------
-                model, train_time = train_model(model_name, split, seed)
+                model, train_time = train_model(model_name, split, seed, setup=args.setup)
 
                 # ---------- 3. Evaluate ----------
                 results = evaluate_model(model, split)

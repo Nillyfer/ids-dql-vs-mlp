@@ -1,5 +1,6 @@
 """
-mlp.py - MLP models: plain (train_mlp) and cost-sensitive (train_mlp_cost).
+mlp.py - MLP models: plain (train_mlp), cost-sensitive (train_mlp_cost)
+and tuned (train_mlp_tuned, settings chosen by tune.py).
 
 Same network and training settings as the DQL in Kara et al. (2025), Section V-D:
     hidden layers 128-64-32 with ReLU, Adam (lr=0.001), batch size 64, 10 epochs
@@ -37,21 +38,26 @@ def rewards_to_class_weights(r_correct_benign=1.0, r_correct_attack=1.0, p_fp=-1
 class MLPModel:
     """Wraps the trained network so it has .predict() like the sklearn models."""
 
-    def __init__(self, network, device):
+    def __init__(self, network, device, threshold=0.5):
         self.network = network
         self.device = device
-        self.history = []   # one dict per epoch: train_loss, val_loss
+        self.threshold = threshold   # predict "attack" if P(attack) > threshold
+        self.history = []            # one dict per epoch: train_loss, val_loss
 
-    def predict(self, X, batch_size=8192):
+    def predict_attack_probability(self, X, batch_size=8192):
         # Predict in batches so the large test set fits in memory
         self.network.eval()
-        predictions = []
+        probabilities = []
         with torch.no_grad():
             for start in range(0, len(X), batch_size):
                 batch = torch.as_tensor(X[start:start + batch_size], device=self.device)
                 logits = self.network(batch)
-                predictions.append(logits.argmax(dim=1).cpu().numpy())   # larger output wins
-        return np.concatenate(predictions)
+                probabilities.append(torch.softmax(logits, dim=1)[:, 1].cpu().numpy())
+        return np.concatenate(probabilities)
+
+    def predict(self, X):
+        # With threshold 0.5 this is the same as "the larger output wins"
+        return (self.predict_attack_probability(X) > self.threshold).astype(np.int64)
 
 
 def average_loss(network, loss_function, X, y, device, batch_size=8192):
@@ -76,6 +82,11 @@ def train_mlp(
     batch_size=64,
     epochs=10,
     class_weights=None,   # None = plain MLP; [w_benign, w_attack] = cost-sensitive
+    # Extra options for the tuned MLP; these defaults are the paper setup
+    dropout=0.0,
+    weight_decay=0.0,
+    threshold=0.5,
+    verbose=True,
     device="cpu",
     random_state=42
 ):
@@ -84,8 +95,9 @@ def train_mlp(
     generator = torch.Generator().manual_seed(random_state)
 
     # Build the network and the training tools
-    network = build_network(X_train.shape[1], n_outputs=2, hidden_sizes=hidden_sizes).to(device)
-    optimizer = torch.optim.Adam(network.parameters(), lr=learning_rate)
+    network = build_network(X_train.shape[1], n_outputs=2, hidden_sizes=hidden_sizes,
+                            dropout=dropout).to(device)
+    optimizer = torch.optim.Adam(network.parameters(), lr=learning_rate, weight_decay=weight_decay)
     if class_weights is None:
         loss_function = nn.CrossEntropyLoss()   # plain loss, every row counts the same
     else:
@@ -95,7 +107,7 @@ def train_mlp(
 
     X = torch.as_tensor(X_train, device=device)
     y = torch.as_tensor(y_train, dtype=torch.long, device=device)
-    model = MLPModel(network, device)
+    model = MLPModel(network, device, threshold=threshold)
 
     for epoch in range(1, epochs + 1):
         # ---------- One pass over the training data, in shuffled mini-batches ----------
@@ -119,7 +131,8 @@ def train_mlp(
         model.history.append(log)
 
         val_text = f" | val loss {log['val_loss']:.4f}" if "val_loss" in log else ""
-        print(f"  epoch {epoch}/{epochs} | train loss {train_loss:.4f}{val_text}")
+        if verbose:
+            print(f"  epoch {epoch}/{epochs} | train loss {train_loss:.4f}{val_text}")
 
     return model
 
@@ -128,3 +141,11 @@ def train_mlp_cost(X_train, y_train, **kwargs):
     """Cost-sensitive MLP: same as train_mlp, but the loss uses class weights
     taken from the paper's DQL rewards (benign 2, attack 3)."""
     return train_mlp(X_train, y_train, class_weights=rewards_to_class_weights(), **kwargs)
+
+
+def train_mlp_tuned(X_train, y_train, tuned_config, **kwargs):
+    """Tuned MLP: train_mlp with the settings tune.py picked for this held-out family."""
+    config = dict(tuned_config)
+    attack_weight = config.pop("attack_weight")
+    config["hidden_sizes"] = tuple(config["hidden_sizes"])
+    return train_mlp(X_train, y_train, class_weights=[1.0, attack_weight], **config, **kwargs)

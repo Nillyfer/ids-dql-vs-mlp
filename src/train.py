@@ -6,22 +6,24 @@ that takes (X_train, y_train) and returns a fitted model with .predict().
 """
 import time
 
-from models.mlp import train_mlp, train_mlp_cost
+from models.mlp import train_mlp, train_mlp_cost, train_mlp_tuned
 from models.rf import train_rf
+from tune import load_tuned_config
 
 # Training function for each model (add dql here later)
 MODELS = {
     "rf": train_rf,
     "mlp": train_mlp,
     "mlp_cost": train_mlp_cost,
+    "mlp_tuned": train_mlp_tuned,   # needs results/mlp_tuned_<setup>.json from tune.py
 }
 
 # Models that also get the validation set (to watch the validation loss).
 # RF uses the paper's fixed settings, so it does not need it.
-USES_VALIDATION = {"mlp", "mlp_cost"}
+USES_VALIDATION = {"mlp", "mlp_cost", "mlp_tuned"}
 
 
-def train_model(model_name, split, seed):
+def train_model(model_name, split, seed, setup="paper"):
     """Train one model on the training rows of a split.
 
     Returns the trained model and how long training took (seconds).
@@ -31,6 +33,9 @@ def train_model(model_name, split, seed):
     extra = {}
     if model_name in USES_VALIDATION:
         extra = {"X_val": split.X_val, "y_val": split.y_val}
+    if model_name == "mlp_tuned":
+        # Settings tune.py picked for this held-out family
+        extra["tuned_config"] = load_tuned_config(split.holdout, setup)
 
     start = time.time()
     model = train_function(split.X_train, split.y_train, random_state=seed, **extra)

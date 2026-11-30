@@ -1,0 +1,9 @@
+,,accuracy,accuracy,precision,precision,recall,recall,f1,f1,recall_unseen,recall_unseen,false_positive_rate,false_positive_rate,recall_known,recall_known,tp,tp,fp,fp,tn,tn,fn,fn,unseen_caught,unseen_caught,unseen_total,unseen_total,roc_auc,roc_auc,roc_auc_unseen,roc_auc_unseen,recall_unseen_at_1pct_fpr,recall_unseen_at_1pct_fpr,predict_time_s,predict_time_s,train_time_s,train_time_s
+,,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+holdout,model,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Bot,dql,0.9938,,0.9938,,0.9701,,0.9818,,0.0,,0.0013,,0.9925,,84011.0,,527.0,,418631.0,,2587.0,,0.0,,1953.0,,0.9879,,0.5908,,0.0,,0.0663,,98.272,
+BruteForce,dql,0.9797,,0.9945,,0.8925,,0.9408,,0.0001,,0.0011,,0.9907,,82430.0,,452.0,,418705.0,,9928.0,,1.0,,9152.0,,0.9688,,0.6971,,0.0012,,0.0816,,98.8683,
+DDoS,dql,0.9081,,0.996,,0.7052,,0.8258,,0.5752,,0.0013,,0.9854,,132196.0,,526.0,,418632.0,,55250.0,,73629.0,,128013.0,,0.9305,,0.8997,,0.6347,,0.0665,,94.4294,
+DoS,dql,0.705,,0.997,,0.1902,,0.3195,,0.0008,,0.0003,,0.982,,45638.0,,137.0,,419020.0,,194292.0,,160.0,,193617.0,,0.8257,,0.7848,,0.33,,0.0838,,94.051,
+PortScan,dql,0.8414,,0.9959,,0.4204,,0.5912,,0.0039,,0.0006,,0.9815,,66099.0,,269.0,,418889.0,,91141.0,,356.0,,90255.0,,0.4405,,0.0293,,0.0052,,0.0634,,95.2022,
+WebAttack,dql,0.9918,,0.9965,,0.9555,,0.9756,,0.0023,,0.0007,,0.9797,,82893.0,,292.0,,418866.0,,3857.0,,5.0,,2143.0,,0.9923,,0.7842,,0.0028,,0.0555,,98.2989,

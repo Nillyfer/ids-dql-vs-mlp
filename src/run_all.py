@@ -43,20 +43,21 @@ def main():
     parser.add_argument("--setup", choices=["paper", "extended"], default="paper")
     parser.add_argument("--models", nargs="+", choices=MODELS.keys(), default=list(MODELS))
     parser.add_argument("--seeds", nargs="+", type=int, default=None)   # default: from splits.py
+    parser.add_argument("--drop-port", action="store_true", help="remove Destination Port from the features")
     args = parser.parse_args()
 
     config = load_config(args.setup)
     families = config["holdout_families"]
     seeds = args.seeds if args.seeds is not None else config["seeds"]
-
-    runs_file = ROOT / f"results/runs_{args.setup}.csv"
+    
+    tag = "_noport" if args.drop_port else ""
+    runs_file = ROOT / f"results/runs_{args.setup}{tag}.csv"
     runs_file.parent.mkdir(parents=True, exist_ok=True)
 
     for family in families:
         for seed in seeds:
             # ---------- 1. Load the split (family is only in the test set) ----------
-            split = load_split(family, seed, setup=args.setup)
-
+            split = load_split(family, seed, setup=args.setup, drop_port=args.drop_port or None)
             for model_name in args.models:
                 print(f"\n{model_name} | held-out: {family} | seed: {seed}")
 
@@ -74,8 +75,7 @@ def main():
                 save_run(results, runs_file)
 
     # ---------- 5. Compare the models (uses every run in the CSV) ----------
-    compare_models(runs_file, ROOT / f"results/summary_{args.setup}.csv")
-
+    compare_models(runs_file, ROOT / f"results/summary_{args.setup}{tag}.csv")
 
 if __name__ == "__main__":
     main()

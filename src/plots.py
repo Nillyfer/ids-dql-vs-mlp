@@ -13,6 +13,8 @@ Saves to report/figures/<setup>/ (each figure as .png and .pdf):
     dataset            rows per family after cleaning
     tuning_tradeoff    inner recall_unseen vs FPR of every tuning trial
     roc                ROC curves (all attacks, and unknown family only) vs benign
+    training_curves    MLP train/val loss and DQL reward/loss per epoch
+    family_recall      share of each test family flagged as attack, per model
 and results/report_table_<setup>.csv (mean +- std per model, ready to paste).
 
 A figure is skipped (with a message) when its input file does not exist yet.
@@ -22,6 +24,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+import matplotlib.colors
 import matplotlib.ticker
 
 matplotlib.use("Agg")   # no window, only files
@@ -355,6 +358,95 @@ def plot_roc(roc, out_dir):
     save(fig, out_dir, "roc")
 
 
+def plot_training_curves(history, out_dir):
+    """Mean over seeds, per epoch. MLPs and DQL optimise different things, so they
+    get separate panels (never two scales on one axis)."""
+    holdouts = sorted(history["holdout"].unique())
+    panels = [("mlp", "train_loss", "Training loss (cross-entropy)"),
+              ("mlp", "val_loss", "Validation loss (cross-entropy)"),
+              ("dql", "avg_reward", "DQL average reward per row"),
+              ("dql", "loss", "DQL loss (MSE on Q-values)")]
+    panels = [(kind, col, title) for kind, col, title in panels if col in history.columns
+              and history[col].notna().any()]
+    if not panels:
+        print("  skipped training_curves: no curves in history file")
+        return
+    fig, axes = plt.subplots(len(holdouts), len(panels),
+                             figsize=(3.3 * len(panels), 2.6 * len(holdouts)), squeeze=False)
+    for row, holdout in enumerate(holdouts):
+        for col, (kind, column, title) in enumerate(panels):
+            ax = axes[row][col]
+            part = history[(history["holdout"] == holdout) & history[column].notna()]
+            for model in models_in(part):
+                if (kind == "dql") != (model == "dql"):
+                    continue
+                curve = part[part["model"] == model].groupby("epoch")[column].mean()
+                ax.plot(curve.index, curve.values, lw=2, marker=MODEL_MARKERS[model],
+                        markersize=4, color=MODEL_COLORS[model], label=label(model, history))
+            ax.grid(True, axis="both")
+            ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+            if row == 0:
+                ax.set_title(title, loc="left", fontsize=9)
+            if row == len(holdouts) - 1:
+                ax.set_xlabel("Epoch")
+            if col == 0:
+                ax.set_ylabel(f"{holdout} unknown")
+    handles, labels = {}, {}
+    for ax in axes.flat:
+        for h, l in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(l, h)
+    fig.legend(list(handles.values()), list(handles), loc="lower center",
+               bbox_to_anchor=(0.5, -0.06), ncol=len(handles))
+    fig.text(0.0, -0.09, "Mean over seeds. MLP (tuned) trains for fewer epochs, "
+             "with its own learning rate and class weights.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "training_curves")
+
+
+def plot_family_recall(family, out_dir):
+    """Heatmap: rows = models, columns = test families, cell = share flagged as attack."""
+    holdouts = sorted(family["holdout"].unique())
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("blues", ["#f4f8fd"] + BLUES)
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.6 * len(holdouts), 3.0),
+                             squeeze=False)
+    for ax, holdout in zip(axes[0], holdouts):
+        part = family[family["holdout"] == holdout]
+        models = models_in(part)
+        unseen = part.loc[part["unseen"].astype(str) == "True", "family"].iloc[0]
+        known = sorted(f for f in part["family"].unique() if f not in ("Benign", unseen))
+        columns = known + [unseen, "Benign"]
+        table = (part.groupby(["model", "family"])["flagged_rate"].mean()
+                     .unstack().reindex(index=models, columns=columns))
+        ax.imshow(table.values, cmap=cmap, vmin=0, vmax=1, aspect="auto")
+        for i in range(len(models)):
+            for j in range(len(columns)):
+                value = table.values[i, j]
+                if np.isnan(value):
+                    continue
+                text = f"{value:.3f}" if value < 0.1 else f"{value:.2f}"
+                ax.text(j, i, text, ha="center", va="center", fontsize=7.5,
+                        color="white" if value > 0.6 else TEXT)
+        names = [f"{c}\n(known)" for c in known] + [f"{unseen}\n(UNKNOWN)", "Benign\n(= FPR)"]
+        ax.set_xticks(range(len(columns)), names, fontsize=7.5)
+        ax.set_yticks(range(len(models)), [label(m, part) for m in models])
+        ax.tick_params(length=0)
+        ax.grid(False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        # White gaps between cells
+        ax.set_xticks(np.arange(-0.5, len(columns)), minor=True)
+        ax.set_yticks(np.arange(-0.5, len(models)), minor=True)
+        ax.grid(True, which="minor", color="white", linewidth=2)
+        ax.tick_params(which="minor", length=0)
+        ax.set_title(f"{holdout} unknown", loc="left")
+    fig.text(0.0, -0.04, "Share of each test family flagged as attack (mean over seeds): "
+             "recall for attack families, false positive rate for Benign.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "family_recall")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--setup", choices=["paper", "extended"], default="paper")
@@ -376,6 +468,14 @@ def main():
     counts = read(ROOT / "results/dataset_counts.csv")
     if counts is not None:
         plot_dataset(counts, out_dir)
+
+    history = read(ROOT / f"results/history_{args.setup}.csv")
+    if history is not None:
+        plot_training_curves(history, out_dir)
+
+    family = read(ROOT / f"results/family_recall_{args.setup}.csv")
+    if family is not None:
+        plot_family_recall(family, out_dir)
 
     roc = read(ROOT / f"results/roc_{args.setup}.csv")
     if roc is not None:

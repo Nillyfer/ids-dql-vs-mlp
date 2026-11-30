@@ -1,5 +1,5 @@
 """
-mlp.py - Plain MLP baseline (no cost sensitivity).
+mlp.py - MLP models: plain (train_mlp) and cost-sensitive (train_mlp_cost).
 
 Same network and training settings as the DQL in Kara et al. (2025), Section V-D:
     hidden layers 128-64-32 with ReLU, Adam (lr=0.001), batch size 64, 10 epochs
@@ -15,6 +15,23 @@ import torch
 from torch import nn
 
 from models.network import build_network
+
+
+def rewards_to_class_weights(r_correct_benign=1.0, r_correct_attack=1.0, p_fp=-1.0, p_fn=-2.0):
+    """Turn the paper's DQL rewards into cross-entropy class weights.
+
+    Default values are the paper's baseline rewards (Section V-E):
+    correct benign +1, correct known attack +1, false positive -1, false negative -2.
+
+    The weight of a class is how much reward is lost by getting a row of that
+    class wrong instead of right:
+        benign: r_correct_benign - p_fp = 1 - (-1) = 2
+        attack: r_correct_attack - p_fn = 1 - (-2) = 3
+    So a missed attack costs 1.5x as much as a false alarm.
+    (The paper's +2 reward for unknown attacks cannot be used: unknown attacks
+    are never in the training data.)
+    """
+    return [r_correct_benign - p_fp, r_correct_attack - p_fn]
 
 
 class MLPModel:
@@ -58,6 +75,7 @@ def train_mlp(
     learning_rate=0.001,
     batch_size=64,
     epochs=10,
+    class_weights=None,   # None = plain MLP; [w_benign, w_attack] = cost-sensitive
     device="cpu",
     random_state=42
 ):
@@ -68,7 +86,12 @@ def train_mlp(
     # Build the network and the training tools
     network = build_network(X_train.shape[1], n_outputs=2, hidden_sizes=hidden_sizes).to(device)
     optimizer = torch.optim.Adam(network.parameters(), lr=learning_rate)
-    loss_function = nn.CrossEntropyLoss()   # plain loss, no class weights
+    if class_weights is None:
+        loss_function = nn.CrossEntropyLoss()   # plain loss, every row counts the same
+    else:
+        # Rows of each class count class_weights[class] times in the loss
+        weights = torch.tensor(class_weights, dtype=torch.float32, device=device)
+        loss_function = nn.CrossEntropyLoss(weight=weights)
 
     X = torch.as_tensor(X_train, device=device)
     y = torch.as_tensor(y_train, dtype=torch.long, device=device)
@@ -99,3 +122,9 @@ def train_mlp(
         print(f"  epoch {epoch}/{epochs} | train loss {train_loss:.4f}{val_text}")
 
     return model
+
+
+def train_mlp_cost(X_train, y_train, **kwargs):
+    """Cost-sensitive MLP: same as train_mlp, but the loss uses class weights
+    taken from the paper's DQL rewards (benign 2, attack 3)."""
+    return train_mlp(X_train, y_train, class_weights=rewards_to_class_weights(), **kwargs)

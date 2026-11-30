@@ -6,18 +6,19 @@ that takes (X_train, y_train) and returns a fitted model with .predict().
 """
 import time
 
-from models.mlp import train_mlp
+from models.mlp import train_mlp, train_mlp_cost
 from models.rf import train_rf
 
 # Training function for each model (add dql here later)
 MODELS = {
     "rf": train_rf,
     "mlp": train_mlp,
+    "mlp_cost": train_mlp_cost,
 }
 
 # Models that also get the validation set (to watch the validation loss).
 # RF uses the paper's fixed settings, so it does not need it.
-USES_VALIDATION = {"mlp"}
+USES_VALIDATION = {"mlp", "mlp_cost"}
 
 
 def train_model(model_name, split, seed):

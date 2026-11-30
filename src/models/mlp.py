@@ -57,6 +57,11 @@ class MLPModel:
                 probabilities.append(torch.softmax(logits, dim=1)[:, 1].cpu().numpy())
         return np.concatenate(probabilities)
 
+    def score(self, X):
+        """Attack score per row (higher = more likely attack), used by evaluate.py
+        for roc_auc, roc_auc_unseen and recall_unseen_at_1pct_fpr."""
+        return self.predict_attack_probability(X)
+
     def predict(self, X):
         # With threshold 0.5 this is the same as "the larger output wins"
         return (self.predict_attack_probability(X) > self.threshold).astype(np.int64)

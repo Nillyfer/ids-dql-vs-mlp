@@ -95,6 +95,29 @@ def evaluate_model(model, split, return_predictions=False):
     return results
 
 
+# FPR values where the ROC curves are saved: dense at low FPR (where an IDS
+# has to work), the same grid for every run so curves can be averaged over seeds
+ROC_FPR_GRID = np.unique(np.concatenate([[0.0], np.logspace(-5, 0, 151),
+                                         np.linspace(0, 1, 51)]))
+
+
+def roc_points(y_true, scores, unseen_mask):
+    """ROC curves on ROC_FPR_GRID, as rows (curve, fpr, tpr).
+
+    curve "all"    : every attack vs benign (whole test set)
+    curve "unseen" : the unknown (held-out) family vs benign only
+    """
+    benign = y_true == 0
+    rows = []
+    for curve, mask in [("all", np.ones_like(benign)), ("unseen", unseen_mask | benign)]:
+        fpr, tpr, _ = roc_curve(y_true[mask], scores[mask])
+        # Best TPR reachable at each grid FPR (step function, like recall_unseen_at_1pct_fpr)
+        idx = np.searchsorted(fpr, ROC_FPR_GRID, side="right") - 1
+        rows += [{"curve": curve, "fpr": float(f), "tpr": float(tpr[i])}
+                 for f, i in zip(ROC_FPR_GRID, idx)]
+    return rows
+
+
 def family_recall(y_pred, split):
     """One row per family in the test set: how many rows were flagged as attack.
 

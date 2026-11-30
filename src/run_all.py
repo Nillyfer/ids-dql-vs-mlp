@@ -11,13 +11,14 @@ Saves:
     results/summary_<setup>.csv   (mean and std over seeds)
     results/history_<setup>.csv   (per-epoch training curves of the MLPs and DQL)
     results/family_recall_<setup>.csv (share of each test family flagged as attack)
+    results/roc_<setup>.csv       (ROC curve points, for models that give scores)
 """
 import argparse
 from pathlib import Path
 
 import pandas as pd
 
-from evaluate import compare_models, evaluate_model, family_recall
+from evaluate import compare_models, evaluate_model, family_recall, roc_points
 from splits import load_config, load_split
 from train import MODELS, train_model
 
@@ -66,6 +67,7 @@ def main():
     runs_file = ROOT / f"results/runs_{args.setup}.csv"
     history_file = ROOT / f"results/history_{args.setup}.csv"
     family_file = ROOT / f"results/family_recall_{args.setup}.csv"
+    roc_file = ROOT / f"results/roc_{args.setup}.csv"
     runs_file.parent.mkdir(parents=True, exist_ok=True)
 
     for family in families:
@@ -92,6 +94,10 @@ def main():
                 save_rows([{"model": model_name, "holdout": family, "seed": seed, **row}
                            for row in family_recall(y_pred, split)],
                           family_file, model_name, family, seed)
+                if scores is not None:
+                    save_rows([{"model": model_name, "holdout": family, "seed": seed, **row}
+                               for row in roc_points(split.y_test, scores, split.unseen_mask())],
+                              roc_file, model_name, family, seed)
 
     # ---------- 5. Compare the models (uses every run in the CSV) ----------
     compare_models(runs_file, ROOT / f"results/summary_{args.setup}.csv")

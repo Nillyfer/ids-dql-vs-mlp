@@ -12,6 +12,7 @@ Saves to report/figures/<setup>/ (each figure as .png and .pdf):
     seed_spread        every run (one dot per seed), to show the spread
     dataset            rows per family after cleaning
     tuning_tradeoff    inner recall_unseen vs FPR of every tuning trial
+    roc                ROC curves (all attacks, and unknown family only) vs benign
 and results/report_table_<setup>.csv (mean +- std per model, ready to paste).
 
 A figure is skipped (with a message) when its input file does not exist yet.
@@ -316,6 +317,44 @@ def plot_tuning_tradeoff(tuning, out_dir, setup):
     save(fig, out_dir, "tuning_tradeoff")
 
 
+def plot_roc(roc, out_dir):
+    """Mean ROC curve over seeds, per model; log FPR axis (low FPR is what matters)."""
+    holdouts, models = sorted(roc["holdout"].unique()), models_in(roc)
+    curves = [("all", "All attacks vs benign"), ("unseen", "Unknown family vs benign")]
+    fig, axes = plt.subplots(len(curves), len(holdouts),
+                             figsize=(4.2 * len(holdouts), 3.1 * len(curves)),
+                             sharex=True, sharey=True, squeeze=False)
+    mean = roc.groupby(["holdout", "model", "curve", "fpr"])["tpr"].mean().reset_index()
+    for row, (curve, name) in enumerate(curves):
+        for col, holdout in enumerate(holdouts):
+            ax = axes[row][col]
+            for model in models:
+                part = mean[(mean["holdout"] == holdout) & (mean["model"] == model)
+                            & (mean["curve"] == curve) & (mean["fpr"] > 0)]
+                if len(part):
+                    ax.step(part["fpr"], part["tpr"], where="post", lw=2,
+                            color=MODEL_COLORS[model], label=label(model, roc))
+            ax.axvline(0.01, color=TEXT_SECONDARY, lw=0.8, ls="--")
+            ax.set_xscale("log")
+            ax.set_xlim(1e-4, 1)
+            ax.set_ylim(0, 1.02)
+            ax.grid(True, axis="both")
+            if row == 0:
+                ax.set_title(f"{holdout} unknown", loc="left")
+            if col == 0:
+                ax.set_ylabel(f"{name}\nTrue positive rate")
+            if row == len(curves) - 1:
+                ax.set_xlabel("False positive rate (log scale)")
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, -0.05),
+               ncol=len(labels))
+    fig.text(0.0, -0.08, "Mean over seeds. Dashed line: 1% false positive rate. "
+             "RF curves are coarse because RF scores are vote shares.",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "roc")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--setup", choices=["paper", "extended"], default="paper")
@@ -337,6 +376,10 @@ def main():
     counts = read(ROOT / "results/dataset_counts.csv")
     if counts is not None:
         plot_dataset(counts, out_dir)
+
+    roc = read(ROOT / f"results/roc_{args.setup}.csv")
+    if roc is not None:
+        plot_roc(roc, out_dir)
 
     tuning = read(ROOT / f"results/tuning_{args.setup}.csv")
     if tuning is not None:

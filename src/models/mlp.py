@@ -11,6 +11,8 @@ Differences from the paper's DQL, because this is a supervised classifier:
 Settings the paper does not give use the PyTorch defaults (weight init,
 Adam betas/eps), and there is no dropout, weight decay or learning-rate schedule.
 """
+import time
+
 import numpy as np
 import torch
 from torch import nn
@@ -42,7 +44,7 @@ class MLPModel:
         self.network = network
         self.device = device
         self.threshold = threshold   # predict "attack" if P(attack) > threshold
-        self.history = []            # one dict per epoch: train_loss, val_loss
+        self.history = []            # one dict per epoch: train_loss, val_loss, seconds
 
     def predict_attack_probability(self, X, batch_size=8192):
         # Predict in batches so the large test set fits in memory
@@ -109,6 +111,7 @@ def train_mlp(
     y = torch.as_tensor(y_train, dtype=torch.long, device=device)
     model = MLPModel(network, device, threshold=threshold)
 
+    start_time = time.perf_counter()
     for epoch in range(1, epochs + 1):
         # ---------- One pass over the training data, in shuffled mini-batches ----------
         network.train()
@@ -128,6 +131,7 @@ def train_mlp(
         if X_val is not None:
             y_val_long = y_val.astype(np.int64)
             log["val_loss"] = average_loss(network, loss_function, X_val, y_val_long, device)
+        log["seconds"] = time.perf_counter() - start_time   # time since training started
         model.history.append(log)
 
         val_text = f" | val loss {log['val_loss']:.4f}" if "val_loss" in log else ""

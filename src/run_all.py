@@ -9,6 +9,7 @@ Run from the project root (after preprocess.py and splits.py):
 Saves:
     results/runs_<setup>.csv      (one row per run, updated after every run)
     results/summary_<setup>.csv   (mean and std over seeds)
+    results/history_<setup>.csv   (per-epoch training curves of the MLPs and DQL)
 """
 import argparse
 from pathlib import Path
@@ -22,19 +23,31 @@ from train import MODELS, train_model
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def save_rows(new_rows, file, model, holdout, seed):
+    """Add the rows of one run to a CSV. Rows already there for the same
+    (model, holdout, seed) are replaced, so re-running never creates duplicates."""
+    new_rows = pd.DataFrame(new_rows)
+    if file.exists():
+        old = pd.read_csv(file)
+        same_run = ((old["model"] == model) & (old["holdout"] == holdout)
+                    & (old["seed"] == seed))
+        new_rows = pd.concat([old[~same_run], new_rows], ignore_index=True)
+    new_rows.to_csv(file, index=False)
+
+
 def save_run(results, runs_file):
-    """Add one run to the CSV. If the same (model, holdout, seed) is already
-    there, the old row is replaced, so re-running never creates duplicates."""
-    new_row = pd.DataFrame([results])
-    if runs_file.exists():
-        runs = pd.read_csv(runs_file)
-        same_run = ((runs["model"] == results["model"])
-                    & (runs["holdout"] == results["holdout"])
-                    & (runs["seed"] == results["seed"]))
-        runs = pd.concat([runs[~same_run], new_row], ignore_index=True)
-    else:
-        runs = new_row
-    runs.to_csv(runs_file, index=False)
+    """Add one run (one row of metrics) to the runs CSV."""
+    save_rows([results], runs_file, results["model"], results["holdout"], results["seed"])
+
+
+def save_history(model, model_name, family, seed, history_file):
+    """Save the per-epoch training curve (models without one, like RF, are skipped)."""
+    history = getattr(model, "history", None)
+    if not history:
+        return
+    rows = [{"model": model_name, "holdout": family, "seed": seed, **epoch_row}
+            for epoch_row in history]
+    save_rows(rows, history_file, model_name, family, seed)
 
 
 def main():
@@ -50,6 +63,7 @@ def main():
     seeds = args.seeds if args.seeds is not None else config["seeds"]
 
     runs_file = ROOT / f"results/runs_{args.setup}.csv"
+    history_file = ROOT / f"results/history_{args.setup}.csv"
     runs_file.parent.mkdir(parents=True, exist_ok=True)
 
     for family in families:
@@ -72,6 +86,7 @@ def main():
                 # ---------- 4. Save this run (right away, so a crash keeps it) ----------
                 results = {"model": model_name, "holdout": family, "seed": seed, **results}
                 save_run(results, runs_file)
+                save_history(model, model_name, family, seed, history_file)
 
     # ---------- 5. Compare the models (uses every run in the CSV) ----------
     compare_models(runs_file, ROOT / f"results/summary_{args.setup}.csv")

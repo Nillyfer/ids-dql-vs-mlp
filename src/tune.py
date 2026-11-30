@@ -24,9 +24,9 @@ To keep this fast, tuning uses seed 0 and a random part of the inner training
 rows (--subsample, default 20%). Final training uses all rows.
 
 Saves:
-    results/tuning_<setup>.csv           (every trial and threshold, with trial_time_s)
-    results/tuning_time_<setup>.csv      (total tuning time per held-out family)
-    results/mlp_tuned_<setup>.json       (best settings per held-out family)
+    results/<setup>/tuning.csv           (every trial and threshold, with trial_time_s)
+    results/<setup>/tuning_time.csv      (total tuning time per held-out family)
+    results/<setup>/mlp_tuned.json       (best settings per held-out family)
 
 The tuning time is a real cost of mlp_tuned: report it next to train_time_s,
 which only covers the final training run.
@@ -61,7 +61,7 @@ THRESHOLDS = [0.5, 0.3, 0.1, 0.05, 0.01]
 
 
 def config_path(setup):
-    return ROOT / f"results/mlp_tuned_{setup}.json"
+    return ROOT / "results" / setup / "mlp_tuned.json"
 
 
 def load_tuned_config(holdout, setup):
@@ -162,6 +162,7 @@ def main():
 
     # Keep settings already found for other families
     path = config_path(args.setup)
+    path.parent.mkdir(parents=True, exist_ok=True)
     configs = json.loads(path.read_text()) if path.exists() else {}
     all_rows, timings = [], []
 
@@ -172,14 +173,14 @@ def main():
         timings.append(timing)
         path.write_text(json.dumps(configs, indent=2))   # save after each family
 
-    trials_file = ROOT / f"results/tuning_{args.setup}.csv"
+    trials_file = path.parent / "tuning.csv"
     new = pd.DataFrame(all_rows)
     if trials_file.exists():
         old = pd.read_csv(trials_file)
         new = pd.concat([old[~old["holdout"].isin(families)], new], ignore_index=True)
     new.to_csv(trials_file, index=False)
 
-    time_file = ROOT / f"results/tuning_time_{args.setup}.csv"
+    time_file = path.parent / "tuning_time.csv"
     new_time = pd.DataFrame(timings)
     if time_file.exists():
         old = pd.read_csv(time_file)

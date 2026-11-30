@@ -8,8 +8,8 @@ Input : data/raw/**/*.csv            (the 8 CIC-IDS2017 CSV files)
 Output: data/processed/clean.parquet (cleaned rows, used by the code - Drive only)
         data/processed/clean.csv     (same rows as CSV, readable - Drive only, large)
         data/processed/clean_sample.csv (1,000 random rows, opens in Excel)
-        results/dataset_counts.csv   (row counts per label/family - for the report)
-        results/cleaning_log.txt     (how many rows each step removed)
+        results/dataset/dataset_counts.csv (row counts per label/family - for the report)
+        results/dataset/cleaning_log.txt   (how many rows each step removed)
 """
 
 from pathlib import Path
@@ -23,8 +23,8 @@ OUT_FILE = ROOT / "data/processed/clean.parquet"      # used by the code
 CSV_FILE = ROOT / "data/processed/clean.csv"          # same data, human-readable
 SAMPLE_FILE = ROOT / "data/processed/clean_sample.csv"  # small sample for Excel
 SAMPLE_ROWS = 1000
-COUNTS_FILE = ROOT / "results/dataset_counts.csv"
-LOG_FILE = ROOT / "results/cleaning_log.txt"
+COUNTS_FILE = ROOT / "results/dataset/dataset_counts.csv"
+LOG_FILE = ROOT / "results/dataset/cleaning_log.txt"
 
 # Columns that identify hosts/time instead of describing behaviour.
 # (Not present in MachineLearningCSV, but present in the TrafficLabelling

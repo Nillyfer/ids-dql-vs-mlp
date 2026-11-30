@@ -1,0 +1,9 @@
+model,holdout,seed,family,unseen,rows,flagged_as_attack,flagged_rate
+mlp_tuned,PortScan,0,Benign,False,419158,15330,0.03657332080027102
+mlp_tuned,PortScan,0,DoS,False,38723,38523,0.9948351109159931
+mlp_tuned,PortScan,0,DDoS,False,25603,25585,0.9992969573878061
+mlp_tuned,PortScan,0,PortScan,True,90255,244,0.0027034513323361585
+mlp_tuned,DDoS,0,Benign,False,419158,15266,0.03642063374670172
+mlp_tuned,DDoS,0,PortScan,False,18051,18047,0.9997784056284971
+mlp_tuned,DDoS,0,DoS,False,38723,38705,0.9995351599824394
+mlp_tuned,DDoS,0,DDoS,True,128013,81393,0.6358182372102833

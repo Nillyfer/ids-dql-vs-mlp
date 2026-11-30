@@ -7,11 +7,11 @@ Run from the project root (after preprocess.py and splits.py):
     python src/run_all.py --models rf --seeds 0    # quick test
 
 Saves:
-    results/runs_<setup>.csv      (one row per run, updated after every run)
-    results/summary_<setup>.csv   (mean and std over seeds)
-    results/history_<setup>.csv   (per-epoch training curves of the MLPs and DQL)
-    results/family_recall_<setup>.csv (share of each test family flagged as attack)
-    results/roc_<setup>.csv       (ROC curve points, for models that give scores)
+    results/<setup>/runs.csv          (one row per run, updated after every run)
+    results/<setup>/summary.csv       (mean and std over seeds)
+    results/<setup>/history.csv       (per-epoch training curves of the MLPs and DQL)
+    results/<setup>/family_recall.csv (share of each test family flagged as attack)
+    results/<setup>/roc.csv           (ROC curve points, for models that give scores)
 """
 import argparse
 from pathlib import Path
@@ -64,11 +64,12 @@ def main():
     families = config["holdout_families"]
     seeds = args.seeds if args.seeds is not None else config["seeds"]
 
-    runs_file = ROOT / f"results/runs_{args.setup}.csv"
-    history_file = ROOT / f"results/history_{args.setup}.csv"
-    family_file = ROOT / f"results/family_recall_{args.setup}.csv"
-    roc_file = ROOT / f"results/roc_{args.setup}.csv"
-    runs_file.parent.mkdir(parents=True, exist_ok=True)
+    results_dir = ROOT / "results" / args.setup
+    results_dir.mkdir(parents=True, exist_ok=True)
+    runs_file = results_dir / "runs.csv"
+    history_file = results_dir / "history.csv"
+    family_file = results_dir / "family_recall.csv"
+    roc_file = results_dir / "roc.csv"
 
     for family in families:
         for seed in seeds:
@@ -100,7 +101,7 @@ def main():
                               roc_file, model_name, family, seed)
 
     # ---------- 5. Compare the models (uses every run in the CSV) ----------
-    compare_models(runs_file, ROOT / f"results/summary_{args.setup}.csv")
+    compare_models(runs_file, results_dir / "summary.csv")
 
 
 if __name__ == "__main__":

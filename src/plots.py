@@ -15,7 +15,7 @@ Saves to report/figures/<setup>/ (each figure as .png and .pdf):
     roc                ROC curves (all attacks, and unknown family only) vs benign
     training_curves    MLP train/val loss and DQL reward/loss per epoch
     family_recall      share of each test family flagged as attack, per model
-and results/report_table_<setup>.csv (mean +- std per model, ready to paste).
+and results/<setup>/report_table.csv (mean +- std per model, ready to paste).
 
 A figure is skipped (with a message) when its input file does not exist yet.
 """
@@ -123,7 +123,7 @@ def grouped_bars(ax, runs, metric, holdouts, models):
     ax.tick_params(axis="x", length=0)
 
 
-# ---------- Figures from runs_<setup>.csv ----------
+# ---------- Figures from runs.csv ----------
 def plot_main_metrics(runs, out_dir):
     holdouts, models = sorted(runs["holdout"].unique()), models_in(runs)
     panels = [("f1", "F1 (whole test set)", (0, 1)),
@@ -138,7 +138,7 @@ def plot_main_metrics(runs, out_dir):
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
                bbox_to_anchor=(0.5, -0.1), ncol=len(models))
     fig.text(0.0, -0.16, "Bars: mean over seeds; whiskers: standard deviation. "
-             f"Exact values: results/report_table_<setup>.csv.",
+             "Exact values: results/<setup>/report_table.csv.",
              color=TEXT_SECONDARY, fontsize=7.5)
     fig.tight_layout()
     save(fig, out_dir, "main_metrics")
@@ -263,7 +263,7 @@ def report_table(runs, setup):
             else:
                 row[m] = f"{values.mean():.4f} ± {values.std():.4f}"
         rows.append(row)
-    out = ROOT / f"results/report_table_{setup}.csv"
+    out = ROOT / "results" / setup / "report_table.csv"
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"  saved {out.relative_to(ROOT)}")
 
@@ -289,7 +289,7 @@ def plot_tuning_tradeoff(tuning, out_dir, setup):
     holdouts = sorted(tuning["holdout"].unique())
     thresholds = sorted(tuning["threshold"].unique(), reverse=True)   # 0.5 ... 0.01
     colors = dict(zip(thresholds, BLUES[:len(thresholds)]))
-    config_file = ROOT / f"results/mlp_tuned_{setup}.json"
+    config_file = ROOT / "results" / setup / "mlp_tuned.json"
     chosen = json.loads(config_file.read_text()) if config_file.exists() else {}
 
     fig, axes = plt.subplots(1, len(holdouts), figsize=(4.2 * len(holdouts), 3.4), sharey=True,
@@ -456,8 +456,9 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"Writing figures to {out_dir.relative_to(ROOT)}")
 
-    runs = read(ROOT / f"results/runs_{args.setup}.csv")
-    tuning_time = read(ROOT / f"results/tuning_time_{args.setup}.csv")
+    results_dir = ROOT / "results" / args.setup
+    runs = read(results_dir / "runs.csv")
+    tuning_time = read(results_dir / "tuning_time.csv")
     if runs is not None:
         plot_main_metrics(runs, out_dir)
         plot_known_vs_unseen(runs, out_dir)
@@ -465,23 +466,23 @@ def main():
         plot_seed_spread(runs, out_dir)
         report_table(runs, args.setup)
 
-    counts = read(ROOT / "results/dataset_counts.csv")
+    counts = read(ROOT / "results/dataset/dataset_counts.csv")
     if counts is not None:
         plot_dataset(counts, out_dir)
 
-    history = read(ROOT / f"results/history_{args.setup}.csv")
+    history = read(results_dir / "history.csv")
     if history is not None:
         plot_training_curves(history, out_dir)
 
-    family = read(ROOT / f"results/family_recall_{args.setup}.csv")
+    family = read(results_dir / "family_recall.csv")
     if family is not None:
         plot_family_recall(family, out_dir)
 
-    roc = read(ROOT / f"results/roc_{args.setup}.csv")
+    roc = read(results_dir / "roc.csv")
     if roc is not None:
         plot_roc(roc, out_dir)
 
-    tuning = read(ROOT / f"results/tuning_{args.setup}.csv")
+    tuning = read(results_dir / "tuning.csv")
     if tuning is not None:
         plot_tuning_tradeoff(tuning, out_dir, args.setup)
 

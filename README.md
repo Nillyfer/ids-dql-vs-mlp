@@ -35,10 +35,9 @@ ids-dql-vs-mlp/
 │   ├── evaluate.py        # metrics and timing
 │   └── run_all.py         # all models × families × seeds
 ├── results/
-│   ├── dataset_counts.csv # rows per label before and after cleaning
-│   ├── cleaning_log.txt   # rows removed at each cleaning step
-│   ├── runs_<setup>.csv   # one row per run (model, family, seed, metrics)
-│   └── summary_<setup>.csv # mean ± std over seeds
+│   ├── dataset/           # shared dataset counts and cleaning log
+│   ├── paper/             # paper setup runs, summaries, and tuning outputs
+│   └── extended/          # extended setup results
 ├── notebooks/             # 01_eda.ipynb, 02_figures.ipynb
 └── report/                # LaTeX source (IEEE two-column)
 ```
@@ -97,11 +96,11 @@ python src/train.py --model mlp --family DoS --seed 0   # TODO confirm arguments
 | Identical features with conflicting labels | TODO |
 | **Final dataset** | TODO rows, TODO features |
 
-(The numbers come from `results/cleaning_log.txt`.)
+(The numbers come from `results/dataset/cleaning_log.txt`.)
 
 ## Results
 
-TODO: add the main results table, or point to `results/summary_paper.csv` and the report.
+See `results/paper/summary.csv` and `results/extended/summary.csv` for mean and standard deviation across seeds. Each setup's `runs.csv` contains one row per model, held-out family, and seed.
 
 ## References
 

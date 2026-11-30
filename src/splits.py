@@ -51,7 +51,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data/processed/clean.parquet"
 FEATURES_FILE = ROOT / "data/processed/features.json"
 SPLIT_DIR = ROOT / "data/processed/splits"
-SUMMARY_FILE = ROOT / "results/split_summary.csv"
 CONFIG_FILE = ROOT / "config.yaml"
 
 DEFAULTS = {
@@ -329,7 +328,7 @@ def main() -> None:
             print(f"{h:<11} seed {s}: train {len(tr):>9,}  val {len(va):>8,}  "
                   f"test {len(te):>9,}  (held-out rows in test: {(fam[te] == h).sum():,})")
 
-    summary_file = SUMMARY_FILE.with_name(f"split_summary_{cfg['setup']}.csv")
+    summary_file = ROOT / "results" / cfg["setup"] / "split_summary.csv"
     summary_file.parent.mkdir(parents=True, exist_ok=True)
     summary = (pd.DataFrame(rows)
                .pivot_table(index=["holdout", "seed", "family"], columns="split",

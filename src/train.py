@@ -16,7 +16,7 @@ MODELS = {
     "rf": train_rf,
     "mlp": train_mlp,
     "mlp_cost": train_mlp_cost,
-    "mlp_tuned": train_mlp_tuned,   # needs results/mlp_tuned_<setup>.json from tune.py
+    "mlp_tuned": train_mlp_tuned,   # needs results/<setup>/mlp_tuned.json from tune.py
     "dql": train_dql,
 }
 

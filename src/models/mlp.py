@@ -15,7 +15,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from models.network import build_network
+from models.nets import make_net, set_seed
 
 
 def rewards_to_class_weights(r_correct_benign=1.0, r_correct_attack=1.0, p_fp=-1.0, p_fn=-2.0):
@@ -91,12 +91,12 @@ def train_mlp(
     random_state=42
 ):
     # Make the run reproducible (weight init + shuffling)
-    torch.manual_seed(random_state)
+    set_seed(random_state)
     generator = torch.Generator().manual_seed(random_state)
 
     # Build the network and the training tools
-    network = build_network(X_train.shape[1], n_outputs=2, hidden_sizes=hidden_sizes,
-                            dropout=dropout).to(device)
+    network = make_net(X_train.shape[1], n_outputs=2, hidden=hidden_sizes,
+                       dropout=dropout).to(device)
     optimizer = torch.optim.Adam(network.parameters(), lr=learning_rate, weight_decay=weight_decay)
     if class_weights is None:
         loss_function = nn.CrossEntropyLoss()   # plain loss, every row counts the same

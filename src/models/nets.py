@@ -18,16 +18,23 @@ import torch.nn as nn
 HIDDEN = (128, 64, 32)
 
 
-def make_net(n_features: int, n_outputs: int = 2, hidden=HIDDEN) -> nn.Sequential:
+def make_net(n_features: int, n_outputs: int = 2, hidden=HIDDEN,
+             dropout: float = 0.0) -> nn.Sequential:
     """n_features -> 128 -> 64 -> 32 -> n_outputs (ReLU between layers).
 
     n_outputs = 2 for benign / attack.
     MLP: the 2 outputs are class scores (logits).
     DQL: the 2 outputs are Q-values for the actions "say benign" / "say attack".
+
+    dropout > 0 adds a Dropout layer after each hidden layer (used only by the
+    tuned MLP). The default 0 is the paper setup. Dropout has no weights, so
+    with the same seed the starting weights are identical either way.
     """
     layers, d = [], n_features
     for h in hidden:
         layers += [nn.Linear(d, h), nn.ReLU()]
+        if dropout > 0:
+            layers.append(nn.Dropout(dropout))
         d = h
     layers.append(nn.Linear(d, n_outputs))
     return nn.Sequential(*layers)

@@ -24,8 +24,12 @@ To keep this fast, tuning uses seed 0 and a random part of the inner training
 rows (--subsample, default 20%). Final training uses all rows.
 
 Saves:
-    results/tuning_<setup>.csv           (every trial and threshold)
+    results/tuning_<setup>.csv           (every trial and threshold, with trial_time_s)
+    results/tuning_time_<setup>.csv      (total tuning time per held-out family)
     results/mlp_tuned_<setup>.json       (best settings per held-out family)
+
+The tuning time is a real cost of mlp_tuned: report it next to train_time_s,
+which only covers the final training run.
 """
 import argparse
 import json
@@ -81,7 +85,9 @@ def subsample(X, y, fraction, seed):
 
 
 def tune_family(holdout, setup, n_trials, fraction, seed=0):
-    """Random search for one real held-out family. Returns (best config, trial rows)."""
+    """Random search for one real held-out family.
+    Returns (best config, trial rows, timing row)."""
+    family_start = time.time()
     # The inner folds (one per known attack family), loaded once and reused
     folds = list(inner_folds(holdout, seed, setup=setup))
     print(f"\n=== held-out {holdout}: pretend zero-days = {[f.holdout for f in folds]} ===")
@@ -112,6 +118,7 @@ def tune_family(holdout, setup, n_trials, fraction, seed=0):
                 scores[t]["recall_unseen"].append((y_pred[unseen] == 1).mean())
                 scores[t]["fpr"].append((y_pred[benign] == 1).mean())
 
+        trial_time = time.time() - start
         for t in THRESHOLDS:
             rows.append({
                 "holdout": holdout, "trial": trial, "threshold": t,
@@ -119,10 +126,11 @@ def tune_family(holdout, setup, n_trials, fraction, seed=0):
                 "inner_f1": np.mean(scores[t]["f1"]),
                 "inner_recall_unseen": np.mean(scores[t]["recall_unseen"]),
                 "inner_fpr": np.mean(scores[t]["fpr"]),
+                "trial_time_s": trial_time,   # same for every threshold of a trial
             })
 
         best_t = max(THRESHOLDS, key=lambda t: np.mean(scores[t]["f1"]))
-        print(f"trial {trial + 1}/{n_trials} ({time.time() - start:.0f}s) {config} "
+        print(f"trial {trial + 1}/{n_trials} ({trial_time:.0f}s) {config} "
               f"| best threshold {best_t}: inner f1 {np.mean(scores[best_t]['f1']):.4f}, "
               f"inner recall_unseen {np.mean(scores[best_t]['recall_unseen']):.4f}")
 
@@ -133,8 +141,13 @@ def tune_family(holdout, setup, n_trials, fraction, seed=0):
     best_config["hidden_sizes"] = list(best_config["hidden_sizes"])   # tuple -> list for JSON
     best_config["threshold"] = float(best["threshold"])
 
-    print(f"best for {holdout}: {best_config} (inner f1 {best['inner_f1']:.4f})")
-    return best_config, rows
+    total_time = time.time() - family_start   # includes loading the inner folds
+    timing = {"holdout": holdout, "setup": setup, "trials": n_trials,
+              "inner_folds": len(folds), "subsample": fraction,
+              "tuning_time_s": total_time, "mean_trial_time_s": total_time / n_trials}
+    print(f"best for {holdout}: {best_config} (inner f1 {best['inner_f1']:.4f}) "
+          f"| tuning took {total_time / 60:.1f} min")
+    return best_config, rows, timing
 
 
 def main():
@@ -150,12 +163,13 @@ def main():
     # Keep settings already found for other families
     path = config_path(args.setup)
     configs = json.loads(path.read_text()) if path.exists() else {}
-    all_rows = []
+    all_rows, timings = [], []
 
     for family in families:
-        best, rows = tune_family(family, args.setup, args.trials, args.subsample)
+        best, rows, timing = tune_family(family, args.setup, args.trials, args.subsample)
         configs[family] = best
         all_rows += rows
+        timings.append(timing)
         path.write_text(json.dumps(configs, indent=2))   # save after each family
 
     trials_file = ROOT / f"results/tuning_{args.setup}.csv"
@@ -164,7 +178,14 @@ def main():
         old = pd.read_csv(trials_file)
         new = pd.concat([old[~old["holdout"].isin(families)], new], ignore_index=True)
     new.to_csv(trials_file, index=False)
-    print(f"\nSaved {path} and {trials_file}")
+
+    time_file = ROOT / f"results/tuning_time_{args.setup}.csv"
+    new_time = pd.DataFrame(timings)
+    if time_file.exists():
+        old = pd.read_csv(time_file)
+        new_time = pd.concat([old[~old["holdout"].isin(families)], new_time], ignore_index=True)
+    new_time.to_csv(time_file, index=False)
+    print(f"\nSaved {path}, {trials_file} and {time_file}")
 
 
 if __name__ == "__main__":

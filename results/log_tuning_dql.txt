@@ -1,0 +1,62 @@
+Outer split: Bot held out, seed 0 (its test set is NOT used)
+Trying 8 settings: baseline, gamma0, soft, aggressive, fn_heavy, lr_3e-4, target_1000, buffer_50k
+
+--- pretend unknown: BruteForce (7,322 rows in its test) ---
+  baseline     recall_unseen 0.0105  FPR 0.0007  recall@1%FPR 0.2159  (13s)
+  gamma0       recall_unseen 0.2091  FPR 0.0004  recall@1%FPR 0.2408  (13s)
+  soft         recall_unseen 0.2147  FPR 0.0007  recall@1%FPR 0.2192  (13s)
+  aggressive   recall_unseen 0.2177  FPR 0.0008  recall@1%FPR 0.2193  (13s)
+  fn_heavy     recall_unseen 0.2128  FPR 0.0005  recall@1%FPR 0.2206  (13s)
+  lr_3e-4      recall_unseen 0.2069  FPR 0.0006  recall@1%FPR 0.2147  (13s)
+  target_1000  recall_unseen 0.2166  FPR 0.0006  recall@1%FPR 0.2207  (13s)
+  buffer_50k   recall_unseen 0.2141  FPR 0.0008  recall@1%FPR 0.2208  (13s)
+--- pretend unknown: DDoS (102,410 rows in its test) ---
+  baseline     recall_unseen 0.6367  FPR 0.0020  recall@1%FPR 0.6615  (13s)
+  gamma0       recall_unseen 0.7929  FPR 0.0018  recall@1%FPR 0.9167  (13s)
+  soft         recall_unseen 0.6368  FPR 0.0015  recall@1%FPR 0.7647  (13s)
+  aggressive   recall_unseen 0.6367  FPR 0.0017  recall@1%FPR 0.6570  (13s)
+  fn_heavy     recall_unseen 0.6367  FPR 0.0021  recall@1%FPR 0.6373  (13s)
+  lr_3e-4      recall_unseen 0.6365  FPR 0.0015  recall@1%FPR 0.6368  (13s)
+  target_1000  recall_unseen 0.6529  FPR 0.0017  recall@1%FPR 0.8555  (12s)
+  buffer_50k   recall_unseen 0.6367  FPR 0.0008  recall@1%FPR 0.6476  (13s)
+--- pretend unknown: DoS (154,894 rows in its test) ---
+  baseline     recall_unseen 0.4455  FPR 0.0003  recall@1%FPR 0.7908  (13s)
+  gamma0       recall_unseen 0.0007  FPR 0.0002  recall@1%FPR 0.0257  (12s)
+  soft         recall_unseen 0.1308  FPR 0.0003  recall@1%FPR 0.7202  (13s)
+  aggressive   recall_unseen 0.2963  FPR 0.0003  recall@1%FPR 0.7900  (12s)
+  fn_heavy     recall_unseen 0.1625  FPR 0.0003  recall@1%FPR 0.7749  (12s)
+  lr_3e-4      recall_unseen 0.0019  FPR 0.0003  recall@1%FPR 0.4458  (12s)
+  target_1000  recall_unseen 0.0736  FPR 0.0003  recall@1%FPR 0.7145  (12s)
+  buffer_50k   recall_unseen 0.0303  FPR 0.0010  recall@1%FPR 0.3247  (13s)
+--- pretend unknown: PortScan (72,204 rows in its test) ---
+  baseline     recall_unseen 0.0085  FPR 0.0017  recall@1%FPR 0.0261  (12s)
+  gamma0       recall_unseen 0.0019  FPR 0.0002  recall@1%FPR 0.0042  (13s)
+  soft         recall_unseen 0.0049  FPR 0.0003  recall@1%FPR 0.0068  (13s)
+  aggressive   recall_unseen 0.0081  FPR 0.0021  recall@1%FPR 0.0122  (12s)
+  fn_heavy     recall_unseen 0.0086  FPR 0.0008  recall@1%FPR 0.0146  (12s)
+  lr_3e-4      recall_unseen 0.0042  FPR 0.0006  recall@1%FPR 0.0077  (12s)
+  target_1000  recall_unseen 0.0044  FPR 0.0020  recall@1%FPR 0.0062  (12s)
+  buffer_50k   recall_unseen 0.0037  FPR 0.0003  recall@1%FPR 0.0095  (13s)
+--- pretend unknown: WebAttack (1,714 rows in its test) ---
+  baseline     recall_unseen 0.0053  FPR 0.0012  recall@1%FPR 0.0350  (12s)
+  gamma0       recall_unseen 0.0082  FPR 0.0008  recall@1%FPR 0.0519  (12s)
+  soft         recall_unseen 0.0029  FPR 0.0024  recall@1%FPR 0.9078  (12s)
+  aggressive   recall_unseen 0.0041  FPR 0.0011  recall@1%FPR 0.0747  (12s)
+  fn_heavy     recall_unseen 0.0070  FPR 0.0017  recall@1%FPR 0.0368  (12s)
+  lr_3e-4      recall_unseen 0.0070  FPR 0.0017  recall@1%FPR 0.0531  (12s)
+  target_1000  recall_unseen 0.0041  FPR 0.0010  recall@1%FPR 0.0688  (12s)
+  buffer_50k   recall_unseen 0.0070  FPR 0.0009  recall@1%FPR 0.0140  (13s)
+
+Average over the pretend-unknown families (higher recall, lower FPR = better):
+             recall_unseen  false_positive_rate  recall_unseen_at_1pct_fpr  roc_auc_unseen  recall_known
+setting                                                                                                 
+aggressive          0.2326               0.0012                     0.3507          0.6961        0.9935
+baseline            0.2213               0.0012                     0.3459          0.6633        0.9934
+fn_heavy            0.2055               0.0011                     0.3368          0.8745        0.9950
+gamma0              0.2025               0.0007                     0.2479          0.7552        0.9947
+soft                0.1980               0.0011                     0.5237          0.6992        0.9831
+target_1000         0.1903               0.0011                     0.3731          0.7205        0.9950
+buffer_50k          0.1784               0.0008                     0.2433          0.7600        0.9923
+lr_3e-4             0.1713               0.0009                     0.2716          0.7783        0.9862
+
+Saved /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/tuning_dql.csv

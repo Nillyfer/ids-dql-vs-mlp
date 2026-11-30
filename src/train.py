@@ -7,10 +7,13 @@ that takes (X_train, y_train) and returns a fitted model with .predict().
 import time
 
 from models.rf import train_rf
+from models.dql import train_dql
+
 
 # Training function for each model (add mlp and dql here later)
 MODELS = {
     "rf": train_rf,
+    "dql": train_dql,
 }
 
 

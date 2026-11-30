@@ -72,8 +72,12 @@ def compute_metrics(y_true, y_pred, unseen_mask, scores=None):
     return res
 
 
-def evaluate_model(model, split):
-    """Predict the test rows of a split and return the metrics."""
+def evaluate_model(model, split, return_predictions=False):
+    """Predict the test rows of a split and return the metrics.
+
+    With return_predictions=True, returns (metrics, y_pred, scores) so the
+    predictions can be reused (e.g. by family_recall) without predicting again.
+    """
     start = time.perf_counter()
     y_pred = np.asarray(model.predict(split.X_test))
     predict_time = time.perf_counter() - start
@@ -84,8 +88,32 @@ def evaluate_model(model, split):
 
     # numpy numbers -> plain Python numbers (counts stay whole numbers)
     counts = {"tp", "fp", "tn", "fn", "unseen_caught", "unseen_total"}
-    return {name: int(value) if name in counts else float(value)
-            for name, value in results.items()}
+    results = {name: int(value) if name in counts else float(value)
+               for name, value in results.items()}
+    if return_predictions:
+        return results, y_pred, scores
+    return results
+
+
+def family_recall(y_pred, split):
+    """One row per family in the test set: how many rows were flagged as attack.
+
+    For attack families this is the detection rate (recall) of that family;
+    for Benign it is the false positive rate. "unseen" marks the held-out family.
+    """
+    rows = []
+    for family in pd.unique(split.fam_test):
+        rows_of_family = split.fam_test == family
+        flagged = int((y_pred[rows_of_family] == 1).sum())
+        total = int(rows_of_family.sum())
+        rows.append({
+            "family": str(family),
+            "unseen": bool(family == split.holdout),
+            "rows": total,
+            "flagged_as_attack": flagged,
+            "flagged_rate": flagged / total,
+        })
+    return rows
 
 
 def compare_models(runs_file, out_file):

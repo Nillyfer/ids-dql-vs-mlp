@@ -38,17 +38,20 @@ ROOT = Path(__file__).resolve().parents[1]
 # One fixed color per model (the same in every figure), from a palette checked
 # for colorblind separation. Four of these are light on white, so bars get
 # value labels and every figure has a legend.
-MODEL_ORDER = ["dql", "mlp", "mlp_cost", "mlp_tuned", "rf"]
+MODEL_ORDER = ["dql", "dql_tuned", "mlp", "mlp_cost", "mlp_tuned", "rf"]
 MODEL_COLORS = {
     "dql": "#257de0",        # blue
     "mlp": "#f47230",        # orange
     "mlp_cost": "#00b894",   # aqua
     "mlp_tuned": "#f2a600",  # yellow
     "rf": "#ee7fac",         # magenta
+    "dql_tuned": "#008a17",  # green (next slot of the same palette)
 }
 MODEL_LABELS = {"dql": "DQL", "mlp": "MLP", "mlp_cost": "MLP (cost)",
-                "mlp_tuned": "MLP (tuned)", "rf": "RF"}
-MODEL_MARKERS = {"dql": "o", "mlp": "s", "mlp_cost": "D", "mlp_tuned": "^", "rf": "v"}
+                "mlp_tuned": "MLP (tuned)", "rf": "RF",
+                "dql_tuned": "DQL (tuned)"}
+MODEL_MARKERS = {"dql": "o", "mlp": "s", "mlp_cost": "D", "mlp_tuned": "^", "rf": "v",
+                 "dql_tuned": "P"}
 TEXT = "#191919"
 TEXT_SECONDARY = "#666666"
 GRID = "#e5e5e5"
@@ -378,7 +381,7 @@ def plot_training_curves(history, out_dir):
             ax = axes[row][col]
             part = history[(history["holdout"] == holdout) & history[column].notna()]
             for model in models_in(part):
-                if (kind == "dql") != (model == "dql"):
+                if (kind == "dql") != model.startswith("dql"):
                     continue
                 curve = part[part["model"] == model].groupby("epoch")[column].mean()
                 ax.plot(curve.index, curve.values, lw=2, marker=MODEL_MARKERS[model],

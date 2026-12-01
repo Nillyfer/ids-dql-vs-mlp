@@ -16,6 +16,8 @@ How it learns (one training step):
 
 At test time the model picks the action with the higher Q-value.
 score(X) returns Q(attack) - Q(benign): above 0 means "attack".
+The tuned DQL (train_dql_tuned) instead flags "score > threshold", with the
+threshold set for a fixed false-alarm rate on validation (like mlp_tuned).
 
 Settings from the paper: network 128-64-32 (ReLU), Adam, lr 0.001,
 gamma 0.95, epsilon 1.0 -> 0.01 with decay 0.995, replay buffer 2000,
@@ -59,7 +61,7 @@ class DQL:
                  eps_start=1.0, eps_min=0.01, eps_decay=0.995,
                  buffer_size=2000, batch_size=64, epochs=10, target_update=100,
                  rewards: dict | None = None, max_train_rows: int | None = None,
-                 device="cpu", seed=0, verbose=True):
+                 threshold: float = 0.0, device="cpu", seed=0, verbose=True):
         self.n_features = n_features
         self.lr, self.gamma = lr, gamma
         self.eps_start, self.eps_min, self.eps_decay = eps_start, eps_min, eps_decay
@@ -67,6 +69,7 @@ class DQL:
         self.epochs, self.target_update = epochs, target_update
         self.rewards = {**REWARDS, **(rewards or {})}
         self.max_train_rows = max_train_rows
+        self.threshold = threshold   # "attack" if score > threshold (paper: 0)
         self.device = torch.device(device)
         self.seed, self.verbose = seed, verbose
         self.history = []        # one dict per epoch
@@ -91,7 +94,9 @@ class DQL:
         return np.concatenate(out)
 
     # ------------------------------------------------------------ training
-    def fit(self, X, y, X_val=None, y_val=None):
+    def fit(self, X, y, X_val=None, y_val=None, on_epoch_end=None):
+        """on_epoch_end: optional function(model, epoch), e.g. to score every
+        epoch during tuning (tune_dql.py)."""
         set_seed(self.seed)
         rng = np.random.default_rng(self.seed)
 
@@ -175,6 +180,8 @@ class DQL:
                          if "val_recall" in row else "")
                 print(f"epoch {epoch:>2}  avg reward {row['avg_reward']:+.4f}  "
                       f"loss {row['loss']:.4f}  eps {eps:.3f}  {row['seconds']:.0f}s{extra}")
+            if on_epoch_end is not None:
+                on_epoch_end(self, epoch)
 
         self.train_time = time.perf_counter() - t0
         return self
@@ -186,11 +193,33 @@ class DQL:
         return q[:, 1] - q[:, 0]
 
     def predict(self, X) -> np.ndarray:
-        return (self.score(X) > 0).astype(int)
+        return (self.score(X) > self.threshold).astype(int)
+
 
 def train_dql(X_train, y_train, random_state=0):
     """Same shape as train_rf: takes the training data, returns a fitted model."""
     return DQL(X_train.shape[1], seed=random_state).fit(X_train, y_train)
+
+
+def train_dql_tuned(X_train, y_train, tuned_config, X_val=None, y_val=None, random_state=0):
+    """Tuned DQL: the paper DQL with the learning rate and epochs tune_dql.py
+    picked for this held-out family (same method as mlp_tuned).
+
+    The decision threshold is NOT taken from tuning: after training, it is set
+    so that tuned_config["target_fpr"] (e.g. 1%) of the validation benign rows
+    are flagged. The validation rows are only used for that, not during
+    training, so train time stays comparable with the plain DQL.
+    """
+    from evaluate import threshold_at_fpr   # src/ is on the path when run from src/
+
+    if X_val is None or y_val is None:
+        raise ValueError("dql_tuned needs X_val / y_val to set its threshold")
+    settings = tuned_config["settings"]
+    model = DQL(X_train.shape[1], lr=settings["learning_rate"], epochs=settings["epochs"],
+                seed=random_state).fit(X_train, y_train)
+    model.threshold = threshold_at_fpr(model.score(X_val[y_val == 0]),
+                                       tuned_config["target_fpr"])
+    return model
 
 
 # ---------------------------------------------------------------- quick test

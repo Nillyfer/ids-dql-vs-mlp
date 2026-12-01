@@ -1,6 +1,7 @@
 """
 mlp.py - MLP models: plain (train_mlp), cost-sensitive (train_mlp_cost)
-and tuned (train_mlp_tuned, settings chosen by tune.py).
+and tuned (train_mlp_tuned: settings chosen by tune.py, threshold set for a
+fixed false-alarm rate on validation).
 
 Same network and training settings as the DQL in Kara et al. (2025), Section V-D:
     hidden layers 128-64-32 with ReLU, Adam (lr=0.001), batch size 64, 10 epochs
@@ -95,7 +96,8 @@ def train_mlp(
     threshold=0.5,
     verbose=True,
     device="cpu",
-    random_state=42
+    random_state=42,
+    on_epoch_end=None,    # optional function(model, epoch), e.g. to score every epoch (tune.py)
 ):
     # Make the run reproducible (weight init + shuffling)
     set_seed(random_state)
@@ -142,6 +144,8 @@ def train_mlp(
         val_text = f" | val loss {log['val_loss']:.4f}" if "val_loss" in log else ""
         if verbose:
             print(f"  epoch {epoch}/{epochs} | train loss {train_loss:.4f}{val_text}")
+        if on_epoch_end is not None:
+            on_epoch_end(model, epoch)
 
     return model
 
@@ -152,9 +156,22 @@ def train_mlp_cost(X_train, y_train, **kwargs):
     return train_mlp(X_train, y_train, class_weights=rewards_to_class_weights(), **kwargs)
 
 
-def train_mlp_tuned(X_train, y_train, tuned_config, **kwargs):
-    """Tuned MLP: train_mlp with the settings tune.py picked for this held-out family."""
-    config = dict(tuned_config)
-    attack_weight = config.pop("attack_weight")
-    config["hidden_sizes"] = tuple(config["hidden_sizes"])
-    return train_mlp(X_train, y_train, class_weights=[1.0, attack_weight], **config, **kwargs)
+def train_mlp_tuned(X_train, y_train, tuned_config, X_val=None, y_val=None, **kwargs):
+    """Tuned MLP: train_mlp with the settings tune.py picked for this held-out family.
+
+    The decision threshold is NOT taken from tuning: after training, it is set
+    so that tuned_config["target_fpr"] (e.g. 1%) of the validation benign rows
+    are flagged. The threshold therefore fits this exact trained network.
+    No class weights: the cost of a missed attack is studied separately.
+    """
+    from evaluate import threshold_at_fpr   # src/ is on the path when run from src/
+
+    if X_val is None or y_val is None:
+        raise ValueError("mlp_tuned needs X_val / y_val to set its threshold")
+    settings = dict(tuned_config["settings"])
+    if "hidden_sizes" in settings:
+        settings["hidden_sizes"] = tuple(settings["hidden_sizes"])
+    model = train_mlp(X_train, y_train, X_val, y_val, **settings, **kwargs)
+    benign_val = model.predict_attack_probability(X_val[y_val == 0])
+    model.threshold = threshold_at_fpr(benign_val, tuned_config["target_fpr"])
+    return model

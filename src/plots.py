@@ -11,7 +11,8 @@ Saves to report/figures/<setup>/ (each figure as .png and .pdf):
     cost_vs_f1         training time vs F1
     seed_spread        every run (one dot per seed), to show the spread
     dataset            rows per family after cleaning
-    tuning_tradeoff    inner recall_unseen vs FPR of every tuning trial
+    tuning_grid        inner AUC for each learning rate x epochs (grid search)
+    tuning_inner_vs_test  chosen setting: inner (pretend zero-day) vs real recall
     roc                ROC curves (all attacks, and unknown family only) vs benign
     training_curves    MLP train/val loss and DQL reward/loss per epoch
     family_recall      share of each test family flagged as attack, per model
@@ -285,39 +286,90 @@ def plot_dataset(counts, out_dir):
     save(fig, out_dir, "dataset")
 
 
-def plot_tuning_tradeoff(tuning, out_dir, setup):
-    holdouts = sorted(tuning["holdout"].unique())
-    thresholds = sorted(tuning["threshold"].unique(), reverse=True)   # 0.5 ... 0.01
-    colors = dict(zip(thresholds, BLUES[:len(thresholds)]))
+def load_chosen(setup):
+    """mlp_tuned.json (new format only), or {}."""
     config_file = ROOT / "results" / setup / "mlp_tuned.json"
     chosen = json.loads(config_file.read_text()) if config_file.exists() else {}
+    return {k: v for k, v in chosen.items() if "settings" in v}
 
-    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.2 * len(holdouts), 3.4), sharey=True,
+
+def plot_tuning_grid(tuning, out_dir, setup):
+    """Heatmap of the grid search: learning rate x epochs, cell = inner AUC
+    (mean over inner folds and seeds). The chosen cell is outlined; the
+    paper's setting (lr 0.001, 10 epochs) is marked with a *."""
+    if not {"learning_rate", "epochs", "fold"} <= set(tuning.columns) or "stage" in tuning:
+        print("  skipped: tuning.csv is in an old format - rerun tune.py")
+        return
+    chosen = load_chosen(setup)
+    holdouts = sorted(tuning["holdout"].unique())
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("blues", ["#f4f8fd"] + BLUES)
+
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(4.0 * len(holdouts), 3.0),
                              squeeze=False)
     for ax, holdout in zip(axes[0], holdouts):
-        trials = tuning[tuning["holdout"] == holdout]
-        for t in thresholds:
-            part = trials[trials["threshold"] == t]
-            ax.scatter(part["inner_fpr"], part["inner_recall_unseen"], s=18, color=colors[t],
-                       edgecolor="white", linewidth=0.6, label=f"threshold {t}", zorder=3)
-        # The setting tune.py picked (highest inner F1)
-        best = trials.sort_values(["inner_f1", "inner_recall_unseen"], ascending=False).iloc[0]
-        ax.scatter(best["inner_fpr"], best["inner_recall_unseen"], s=90, facecolor="none",
-                   edgecolor=TEXT, linewidth=1.4, zorder=4)
-        ax.annotate(f"chosen (threshold {chosen.get(holdout, {}).get('threshold', best['threshold'])})",
-                    (best["inner_fpr"], best["inner_recall_unseen"]), xytext=(-10, 14),
-                    textcoords="offset points", fontsize=7.5, color=TEXT, ha="right",
-                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=1),
-                    arrowprops=dict(arrowstyle="-", color=TEXT, lw=0.8), zorder=5)
-        ax.set_xscale("symlog", linthresh=0.01)
-        ax.grid(True, axis="both")
+        table = (tuning[tuning["holdout"] == holdout]
+                 .groupby(["learning_rate", "epochs"])["inner_auc_unseen"].mean().unstack())
+        values = table.values
+        ax.imshow(values, cmap=cmap, vmin=np.nanmin(values), vmax=np.nanmax(values),
+                  aspect="auto")
+        middle = (np.nanmin(values) + np.nanmax(values)) / 2
+        for i, lr in enumerate(table.index):
+            for j, ep in enumerate(table.columns):
+                star = "*" if (np.isclose(lr, 1e-3) and ep == 10) else ""
+                ax.text(j, i, f"{values[i, j]:.3f}{star}", ha="center", va="center",
+                        fontsize=7.5, color="white" if values[i, j] > middle else TEXT)
+        if holdout in chosen:
+            settings = chosen[holdout]["settings"]
+            i = int(np.argmin(np.abs(np.log(table.index.to_numpy()) -
+                                     np.log(settings["learning_rate"]))))
+            j = list(table.columns).index(settings["epochs"])
+            ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False,
+                                       edgecolor=TEXT, linewidth=2))
+        ax.set_xticks(range(len(table.columns)), table.columns)
+        ax.set_yticks(range(len(table.index)), [f"{lr:g}" for lr in table.index])
+        ax.set_xlabel("Epochs")
+        ax.tick_params(length=0)
+        ax.grid(False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
         ax.set_title(f"{holdout} unknown (inner folds)", loc="left")
-        ax.set_xlabel("Inner false positive rate")
-    axes[0][0].set_ylabel("Inner recall on pretend zero-day")
-    axes[0][-1].legend(loc="lower right", fontsize=7)
-    fig.text(0.0, -0.06, "Each dot is one tuning trial scored at one threshold.",
+    axes[0][0].set_ylabel("Learning rate")
+    fig.text(0.0, -0.06, "Inner AUC (pretend zero-day vs benign), mean over inner folds and "
+             "seeds. Box = chosen setting; * = paper setting.",
              color=TEXT_SECONDARY, fontsize=7.5)
-    save(fig, out_dir, "tuning_tradeoff")
+    fig.tight_layout()
+    save(fig, out_dir, "tuning_grid")
+
+
+def plot_tuning_inner_vs_test(runs, out_dir, setup):
+    """Does the practice-exam score predict the real one? Inner recall of the
+    chosen setting (per pretend zero-day) next to mlp_tuned's real unseen recall."""
+    chosen = load_chosen(setup)
+    tuned = runs[runs["model"] == "mlp_tuned"]
+    holdouts = [h for h in sorted(chosen) if h in set(tuned["holdout"])]
+    if not holdouts:
+        print("  skipped: tuning_inner_vs_test needs the new mlp_tuned.json and mlp_tuned runs")
+        return
+
+    fig, axes = plt.subplots(1, len(holdouts), figsize=(3.6 * len(holdouts), 3.2),
+                             sharey=True, squeeze=False)
+    for ax, holdout in zip(axes[0], holdouts):
+        per_fold = chosen[holdout]["inner_per_fold"]
+        names = [f"pretend {f}" for f in per_fold] + [f"real {holdout}"]
+        values = [v["inner_recall_unseen"] for v in per_fold.values()]
+        values.append(tuned[tuned["holdout"] == holdout]["recall_unseen"].mean())
+        colors = [BLUES[1]] * len(per_fold) + [MODEL_COLORS["mlp_tuned"]]
+        bars = ax.bar(names, values, color=colors)
+        ax.bar_label(bars, fmt="%.3f", fontsize=7.5, padding=2)
+        ax.set_ylim(0, 1.08)
+        ax.tick_params(axis="x", labelsize=7.5, rotation=20)
+        ax.set_title(f"{holdout} unknown", loc="left")
+    axes[0][0].set_ylabel("Recall at fixed false-alarm rate")
+    fig.text(0.0, -0.08, "Blue: chosen setting on the inner folds (practice exams). "
+             "Yellow: the same setting on the real unknown family (test, mean over seeds).",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "tuning_inner_vs_test")
 
 
 def plot_roc(roc, out_dir):
@@ -397,8 +449,8 @@ def plot_training_curves(history, out_dir):
             handles.setdefault(l, h)
     fig.legend(list(handles.values()), list(handles), loc="lower center",
                bbox_to_anchor=(0.5, -0.06), ncol=len(handles))
-    fig.text(0.0, -0.09, "Mean over seeds. MLP (tuned) trains for fewer epochs, "
-             "with its own learning rate and class weights.",
+    fig.text(0.0, -0.09, "Mean over seeds. MLP (tuned) uses the learning rate and "
+             "number of epochs chosen by tune.py.",
              color=TEXT_SECONDARY, fontsize=7.5)
     fig.tight_layout()
     save(fig, out_dir, "training_curves")
@@ -484,7 +536,9 @@ def main():
 
     tuning = read(results_dir / "tuning.csv")
     if tuning is not None:
-        plot_tuning_tradeoff(tuning, out_dir, args.setup)
+        plot_tuning_grid(tuning, out_dir, args.setup)
+    if runs is not None:
+        plot_tuning_inner_vs_test(runs, out_dir, args.setup)
 
 
 if __name__ == "__main__":

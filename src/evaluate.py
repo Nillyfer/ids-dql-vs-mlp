@@ -10,6 +10,16 @@ import pandas as pd
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
                              recall_score, roc_auc_score, roc_curve)
 
+# False-alarm budget: share of benign traffic an operator accepts being flagged.
+# Used for the "fixed_*" metrics below and by tune.py / the tuned MLP.
+TARGET_FPR = 0.01
+
+
+def threshold_at_fpr(benign_scores, target_fpr=TARGET_FPR):
+    """Threshold t such that flagging "score > t" flags at most target_fpr of
+    these benign rows. Call it with VALIDATION benign scores, never test ones."""
+    return float(np.quantile(np.asarray(benign_scores), 1 - target_fpr, method="higher"))
+
 
 def attack_scores(model, X):
     """A score per row: higher = more likely attack. None if the model has none."""
@@ -72,6 +82,31 @@ def compute_metrics(y_true, y_pred, unseen_mask, scores=None):
     return res
 
 
+def fixed_fpr_metrics(model, split, scores, target_fpr=TARGET_FPR):
+    """Metrics at the SAME false-alarm budget for every model.
+
+    The threshold is chosen on the validation benign rows so that target_fpr
+    of them are flagged; it is then applied to the test rows. Unlike
+    recall_unseen_at_1pct_fpr (which picks the threshold on the test set),
+    this is what an operator could actually do, so it is a fair comparison of
+    models whose default thresholds differ (DQL: Q-difference > 0, MLP/RF: 0.5).
+    """
+    threshold = threshold_at_fpr(attack_scores(model, split.X_val[split.y_val == 0]), target_fpr)
+    y_pred = (scores > threshold).astype(np.int64)
+    unseen = split.unseen_mask()
+    benign = split.y_test == 0
+    known_attack = (split.y_test == 1) & ~unseen
+    return {
+        "fixed_target_fpr": target_fpr,
+        "fixed_threshold": threshold,
+        "fixed_fpr": (y_pred[benign] == 1).mean(),            # close to target_fpr
+        "fixed_recall_unseen": (y_pred[unseen] == 1).mean(),
+        "fixed_recall_known": (y_pred[known_attack] == 1).mean(),
+        "fixed_precision": precision_score(split.y_test, y_pred, zero_division=0),
+        "fixed_f1": f1_score(split.y_test, y_pred, zero_division=0),
+    }
+
+
 def evaluate_model(model, split, return_predictions=False):
     """Predict the test rows of a split and return the metrics.
 
@@ -85,6 +120,8 @@ def evaluate_model(model, split, return_predictions=False):
     scores = attack_scores(model, split.X_test)
     results = compute_metrics(split.y_test, y_pred, split.unseen_mask(), scores)
     results["predict_time_s"] = predict_time
+    if scores is not None:
+        results.update(fixed_fpr_metrics(model, split, scores))
 
     # numpy numbers -> plain Python numbers (counts stay whole numbers)
     counts = {"tp", "fp", "tn", "fn", "unseen_caught", "unseen_total"}

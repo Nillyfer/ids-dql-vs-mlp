@@ -13,7 +13,7 @@ This project compares, on CIC-IDS2017:
 - **DQL:** a reinforcement learning agent following Kara et al.
 - **MLP:** a supervised neural network with the same architecture as the DQL network
 - **Cost-sensitive MLP:** an MLP whose loss penalizes missed attacks more heavily
-- **Threshold-tuned MLP:** an MLP whose decision threshold is chosen on validation data
+- **Tuned MLP:** the same MLP, with learning rate and number of epochs chosen by a grid search on leave-one-family-out folds of the known families, and its threshold set for a 1% false-alarm rate on validation data
 
 To simulate zero-day attacks, one whole attack family is removed from training and validation and used only for testing. This is repeated for several families and 5 random seeds.
 

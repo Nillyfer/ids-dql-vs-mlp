@@ -1,28 +1,70 @@
 {
   "PortScan": {
-    "hidden_sizes": [
-      64,
-      32
-    ],
-    "learning_rate": 0.0001,
-    "batch_size": 1024,
-    "epochs": 5,
-    "dropout": 0.3,
-    "weight_decay": 1e-05,
-    "attack_weight": 3.0,
-    "threshold": 0.1
+    "settings": {
+      "learning_rate": 0.001,
+      "epochs": 3,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.9286586244659317,
+      "inner_recall_unseen": 0.5810162405737153,
+      "inner_fpr": 0.009694048975226098,
+      "inner_recall_known": 0.9969189656458184
+    },
+    "inner_per_fold": {
+      "DDoS": {
+        "inner_auc_unseen": 0.9884147602639525,
+        "inner_recall_unseen": 0.6363245776779611,
+        "inner_fpr": 0.009894848595098501,
+        "inner_recall_known": 0.9947493006240585
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.8689024886679109,
+        "inner_recall_unseen": 0.5257079034694694,
+        "inner_fpr": 0.009493249355353695,
+        "inner_recall_known": 0.999088630667578
+      }
+    }
   },
   "DDoS": {
-    "hidden_sizes": [
-      64,
-      32
-    ],
-    "learning_rate": 0.001,
-    "batch_size": 256,
-    "epochs": 3,
-    "dropout": 0.0,
-    "weight_decay": 1e-05,
-    "attack_weight": 1.5,
-    "threshold": 0.01
+    "settings": {
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.6969594405919416,
+      "inner_recall_unseen": 0.033023346242578154,
+      "inner_fpr": 0.010246744958637267,
+      "inner_recall_known": 0.9789001229497436
+    },
+    "inner_per_fold": {
+      "DoS": {
+        "inner_auc_unseen": 0.6460576623607112,
+        "inner_recall_unseen": 0.06383074877012666,
+        "inner_fpr": 0.010008171152848272,
+        "inner_recall_known": 0.9589622859253105
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.747861218823172,
+        "inner_recall_unseen": 0.002215943715029638,
+        "inner_fpr": 0.010485318764426259,
+        "inner_recall_known": 0.9988379599741769
+      }
+    }
   }
 }

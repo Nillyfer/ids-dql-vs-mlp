@@ -8,8 +8,9 @@ Build and save every split once (can be run from any folder):
 
 Two setups:
     paper    - matches Kara et al.: only Benign, DoS, DDoS, PortScan;
-               PortScan and DDoS held out; plain StandardScaler
-    extended - every family; 6 families held out; signed log + StandardScaler
+               PortScan and DDoS held out
+    extended - every family; 6 families held out
+Both setups scale the features with StandardScaler.
 
 Use from other code (train.py, notebooks, ...):
     from splits import load_split, inner_folds
@@ -24,7 +25,7 @@ Protocol for held-out family F and seed s
      validation, which simulates a zero-day attack.
   2. All other rows (Benign + the known attack families) are split, stratified
      by family, into train / val / test (64 / 16 / 20 % by default).
-  3. The scaler is fit on TRAIN only, then applied to val and test.
+  3. A StandardScaler is fit on TRAIN only, then applied to val and test.
   4. Split indices are saved in data/processed/splits/ and reused, so every
      model and both teammates get identical splits. The seed only changes how
      the known rows are divided; F is always entirely in test.
@@ -43,8 +44,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, QuantileTransformer, StandardScaler
+from sklearn.preprocessing import StandardScaler
 
 # Paths are relative to the project root, so this works from notebooks/ too.
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,13 +68,11 @@ SETUPS = {
     "paper": {
         "keep_families": ["Benign", "DoS", "DDoS", "PortScan"],
         "holdout_families": ["PortScan", "DDoS"],
-        "scaler": "standard",
     },
     # Setup 2: our extension (every family)
     "extended": {
         "keep_families": None,   # None = keep every family
         "holdout_families": ["DoS", "DDoS", "PortScan", "BruteForce", "WebAttack", "Bot"],
-        "scaler": "log_standard",    # "standard" | "log_standard" | "quantile"
     },
 }
 META_COLS = ["Label", "Family", "y"]
@@ -188,24 +186,6 @@ def get_indices(holdout: str, seed: int, rebuild: bool = False, setup: str | Non
     return train, val, test
 
 
-# ---------------------------------------------------------------- scaling
-def _signed_log(x):
-    """log1p that keeps the sign, for the heavily skewed byte/packet/time features."""
-    return np.sign(x) * np.log1p(np.abs(x))
-
-
-def make_scaler(kind: str):
-    if kind == "standard":
-        return StandardScaler()
-    if kind == "log_standard":
-        return Pipeline([("log", FunctionTransformer(_signed_log)),
-                         ("std", StandardScaler())])
-    if kind == "quantile":
-        return QuantileTransformer(output_distribution="normal", n_quantiles=1000,
-                                   subsample=200_000, random_state=0)
-    raise ValueError(f"Unknown scaler {kind!r}")
-
-
 # ---------------------------------------------------------------- result object
 @dataclass
 class Split:
@@ -224,7 +204,7 @@ class Split:
     idx_train: np.ndarray     # row numbers in clean.parquet
     idx_val: np.ndarray
     idx_test: np.ndarray
-    scaler: object            # fitted on X_train only
+    scaler: StandardScaler    # fitted on X_train only
 
     def unseen_mask(self) -> np.ndarray:
         """True for test rows from the held-out (zero-day) family."""
@@ -239,7 +219,7 @@ class Split:
         }).fillna(0).astype(int)
 
 
-def _assemble(holdout, seed, train, val, test, scaler_kind, drop_port) -> Split:
+def _assemble(holdout, seed, train, val, test, drop_port) -> Split:
     X_all, meta, feats = _load()
     cols, names = _feature_columns(feats, drop_port)
     y = meta["y"].to_numpy().astype(np.int64)
@@ -248,7 +228,7 @@ def _assemble(holdout, seed, train, val, test, scaler_kind, drop_port) -> Split:
     def take(idx):
         return X_all[np.ix_(idx, cols)] if len(cols) < X_all.shape[1] else X_all[idx]
 
-    scaler = make_scaler(scaler_kind)
+    scaler = StandardScaler()
     X_tr = scaler.fit_transform(take(train)).astype(np.float32)   # fit on train ONLY
     X_va = scaler.transform(take(val)).astype(np.float32)
     X_te = scaler.transform(take(test)).astype(np.float32)
@@ -260,18 +240,17 @@ def _assemble(holdout, seed, train, val, test, scaler_kind, drop_port) -> Split:
 
 
 # ---------------------------------------------------------------- public API
-def load_split(holdout: str, seed: int, scaler: str | None = None,
+def load_split(holdout: str, seed: int,
                drop_port: bool | None = None, setup: str | None = None) -> Split:
     """Scaled train/val/test for one held-out family and seed."""
     cfg = load_config(setup)
     train, val, test = get_indices(holdout, seed, setup=cfg["setup"])
     return _assemble(holdout, seed, train, val, test,
-                     scaler or cfg["scaler"],
                      cfg["drop_port"] if drop_port is None else drop_port)
 
 
 def inner_folds(holdout: str, seed: int, families: list[str] | None = None,
-                scaler: str | None = None, drop_port: bool | None = None,
+                drop_port: bool | None = None,
                 setup: str | None = None):
     """Leave-one-family-out folds INSIDE the known families, for choosing costs.
 
@@ -297,7 +276,6 @@ def inner_folds(holdout: str, seed: int, families: list[str] | None = None,
         inner_test = np.concatenate([inner_test_known, train[tr_g], val[va_g]])
         _check(fam, g, train[~tr_g], inner_val, inner_test)
         yield _assemble(g, seed, train[~tr_g], inner_val, inner_test,
-                        scaler or cfg["scaler"],
                         cfg["drop_port"] if drop_port is None else drop_port)
 
 
@@ -313,7 +291,7 @@ def main() -> None:
     _, meta, feats = _load()
     fam = meta["Family"].to_numpy()
     kept = _kept_mask(fam, cfg)
-    print(f"Setup: {cfg['setup']}  |  scaler: {cfg['scaler']}")
+    print(f"Setup: {cfg['setup']}  |  scaler: StandardScaler")
     print(f"Loaded {len(fam):,} rows, {len(feats)} features; "
           f"using {kept.sum():,} rows from {cfg['keep_families'] or 'every family'}")
     print("Rows per family:\n" + pd.Series(fam[kept]).value_counts().to_string() + "\n")

@@ -1,0 +1,7 @@
+holdout,setup,inner_folds,settings_tried,seeds,subsample,tuning_time_s
+DoS,extended,5,20,3,0.2,1947.530663728714
+DDoS,extended,5,20,3,0.2,1956.489338874817
+PortScan,extended,5,20,3,0.2,2007.9740669727325
+BruteForce,extended,5,20,3,0.2,2068.5403730869293
+WebAttack,extended,5,20,3,0.2,2082.977059841156
+Bot,extended,5,20,3,0.2,2080.8989923000336

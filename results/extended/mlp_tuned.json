@@ -1,0 +1,314 @@
+{
+  "DoS": {
+    "settings": {
+      "learning_rate": 0.0001,
+      "epochs": 5,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.8221367094047154,
+      "inner_recall_unseen": 0.060837985084861594,
+      "inner_fpr": 0.010064633620218335,
+      "inner_recall_known": 0.9542010778256481
+    },
+    "inner_per_fold": {
+      "Bot": {
+        "inner_auc_unseen": 0.8491050060994021,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.010071790834392006,
+        "inner_recall_known": 0.9592429273957936
+      },
+      "BruteForce": {
+        "inner_auc_unseen": 0.7877806850326433,
+        "inner_recall_unseen": 0.0004552490212146043,
+        "inner_fpr": 0.009942563356256299,
+        "inner_recall_known": 0.9507109537458551
+      },
+      "DDoS": {
+        "inner_auc_unseen": 0.7635374182798351,
+        "inner_recall_unseen": 0.3030791263873971,
+        "inner_fpr": 0.009890872365002018,
+        "inner_recall_known": 0.9146949943666506
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.9095936341478678,
+        "inner_recall_unseen": 0.0006555500156962679,
+        "inner_fpr": 0.010413746622689561,
+        "inner_recall_known": 0.9868199911543565
+      },
+      "WebAttack": {
+        "inner_auc_unseen": 0.800666803463829,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.01000419492275179,
+        "inner_recall_known": 0.9595365224655842
+      }
+    }
+  },
+  "DDoS": {
+    "settings": {
+      "learning_rate": 0.001,
+      "epochs": 3,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.7449077706967137,
+      "inner_recall_unseen": 0.01271842109378407,
+      "inner_fpr": 0.01008451477070075,
+      "inner_recall_known": 0.933641593129983
+    },
+    "inner_per_fold": {
+      "Bot": {
+        "inner_auc_unseen": 0.7257763206786705,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.009944551471304542,
+        "inner_recall_known": 0.9278657521099727
+      },
+      "BruteForce": {
+        "inner_auc_unseen": 0.8478054388624975,
+        "inner_recall_unseen": 0.00204862059546572,
+        "inner_fpr": 0.010034016648475414,
+        "inner_recall_known": 0.9250499088620779
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.4371183092612137,
+        "inner_recall_unseen": 0.05606414709414179,
+        "inner_fpr": 0.010256685533878472,
+        "inner_recall_known": 0.9125221310156125
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.839858832981804,
+        "inner_recall_unseen": 0.002562184920503019,
+        "inner_fpr": 0.010324281445518689,
+        "inner_recall_known": 0.9706599005215569
+      },
+      "WebAttack": {
+        "inner_auc_unseen": 0.8739799516993828,
+        "inner_recall_unseen": 0.0029171528588098016,
+        "inner_fpr": 0.009863038754326635,
+        "inner_recall_known": 0.9321102731406943
+      }
+    }
+  },
+  "PortScan": {
+    "settings": {
+      "learning_rate": 0.001,
+      "epochs": 5,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.8292814781330171,
+      "inner_recall_unseen": 0.23258508709459122,
+      "inner_fpr": 0.010234021022328517,
+      "inner_recall_known": 0.986116004083011
+    },
+    "inner_per_fold": {
+      "Bot": {
+        "inner_auc_unseen": 0.6463966194977588,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.010260661763974957,
+        "inner_recall_known": 0.9899016442675878
+      },
+      "BruteForce": {
+        "inner_auc_unseen": 0.8846282441184735,
+        "inner_recall_unseen": 0.0041427660930529,
+        "inner_fpr": 0.010354103171242314,
+        "inner_recall_known": 0.9826439516025887
+      },
+      "DDoS": {
+        "inner_auc_unseen": 0.9618278607372153,
+        "inner_recall_unseen": 0.5977378511213097,
+        "inner_fpr": 0.01035012694114583,
+        "inner_recall_known": 0.9784731871362693
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.7887711995190653,
+        "inner_recall_unseen": 0.5392634102461468,
+        "inner_fpr": 0.010063838374199037,
+        "inner_recall_known": 0.9921568627450981
+      },
+      "WebAttack": {
+        "inner_auc_unseen": 0.8647834667925736,
+        "inner_recall_unseen": 0.021781408012446518,
+        "inner_fpr": 0.010141374861080462,
+        "inner_recall_known": 0.9874043746635115
+      }
+    }
+  },
+  "BruteForce": {
+    "settings": {
+      "learning_rate": 0.0001,
+      "epochs": 3,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.8872096967490933,
+      "inner_recall_unseen": 0.23625020204602323,
+      "inner_fpr": 0.010014930744012294,
+      "inner_recall_known": 0.9411373396699382
+    },
+    "inner_per_fold": {
+      "Bot": {
+        "inner_auc_unseen": 0.8062452486182288,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.010077755179536728,
+        "inner_recall_known": 0.9359736770610078
+      },
+      "DDoS": {
+        "inner_auc_unseen": 0.9721955302359607,
+        "inner_recall_unseen": 0.6309735377404552,
+        "inner_fpr": 0.009872979329567844,
+        "inner_recall_known": 0.9096721928073374
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.838801774758028,
+        "inner_recall_unseen": 0.5472409088365807,
+        "inner_fpr": 0.010099624445067387,
+        "inner_recall_known": 0.9509357612544259
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.9238977779978703,
+        "inner_recall_unseen": 0.0018697025095562574,
+        "inner_fpr": 0.009994254347510582,
+        "inner_recall_known": 0.9739979024377766
+      },
+      "WebAttack": {
+        "inner_auc_unseen": 0.8949081521353796,
+        "inner_recall_unseen": 0.0011668611435239206,
+        "inner_fpr": 0.010030040418378931,
+        "inner_recall_known": 0.9351071647891436
+      }
+    }
+  },
+  "WebAttack": {
+    "settings": {
+      "learning_rate": 0.0001,
+      "epochs": 1,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.8579172975486209,
+      "inner_recall_unseen": 0.23973060595074505,
+      "inner_fpr": 0.009893655726069558,
+      "inner_recall_known": 0.887440398895773
+    },
+    "inner_per_fold": {
+      "Bot": {
+        "inner_auc_unseen": 0.7974261096359306,
+        "inner_recall_unseen": 0.0,
+        "inner_fpr": 0.009743751851432138,
+        "inner_recall_known": 0.8759363156905237
+      },
+      "BruteForce": {
+        "inner_auc_unseen": 0.8769888571973068,
+        "inner_recall_unseen": 0.0012291723572794317,
+        "inner_fpr": 0.009763633001914554,
+        "inner_recall_known": 0.8917680931815207
+      },
+      "DDoS": {
+        "inner_auc_unseen": 0.9793963776041794,
+        "inner_recall_unseen": 0.6288838980568304,
+        "inner_fpr": 0.00977158546210752,
+        "inner_recall_known": 0.8284043725108042
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.7383358243335181,
+        "inner_recall_unseen": 0.5632540102693885,
+        "inner_fpr": 0.009713930125708514,
+        "inner_recall_known": 0.8960081362827359
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.8974393189721693,
+        "inner_recall_unseen": 0.00528594907022695,
+        "inner_fpr": 0.010475378189185052,
+        "inner_recall_known": 0.9450850768132817
+      }
+    }
+  },
+  "Bot": {
+    "settings": {
+      "learning_rate": 0.001,
+      "epochs": 5,
+      "hidden_sizes": [
+        128,
+        64,
+        32
+      ],
+      "batch_size": 64
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.8799349715058203,
+      "inner_recall_unseen": 0.2223205437452897,
+      "inner_fpr": 0.009943756225285245,
+      "inner_recall_known": 0.9602796353268993
+    },
+    "inner_per_fold": {
+      "BruteForce": {
+        "inner_auc_unseen": 0.880594780637351,
+        "inner_recall_unseen": 0.0009560229445506691,
+        "inner_fpr": 0.009707965780563791,
+        "inner_recall_known": 0.9544869085713136
+      },
+      "DDoS": {
+        "inner_auc_unseen": 0.9764549225831388,
+        "inner_recall_unseen": 0.6047684145428506,
+        "inner_fpr": 0.009801407187831146,
+        "inner_recall_known": 0.9312077458328041
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.8737847418395077,
+        "inner_recall_unseen": 0.5026512754959306,
+        "inner_fpr": 0.009735799391239171,
+        "inner_recall_known": 0.9614749487360953
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.7589799573363992,
+        "inner_recall_unseen": 0.0016711908850848521,
+        "inner_fpr": 0.010491283109570987,
+        "inner_recall_known": 0.9912656105313212
+      },
+      "WebAttack": {
+        "inner_auc_unseen": 0.9098604551327055,
+        "inner_recall_unseen": 0.001555814858031894,
+        "inner_fpr": 0.009982325657221132,
+        "inner_recall_known": 0.9629629629629629
+      }
+    }
+  }
+}

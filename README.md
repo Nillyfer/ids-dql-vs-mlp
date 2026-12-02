@@ -75,11 +75,9 @@ The dataset is not stored in this repository because the files are too large for
 1. **Raw data:** download `MachineLearningCSV.zip` from the [CIC-IDS2017 page](https://www.unb.ca/cic/datasets/ids-2017.html) and place the 8 CSV files in `data/raw/`.
 2. **Google Drive copy** (raw data, processed data, results): https://drive.google.com/drive/folders/1j2WK_qFh6PAGAxD0T1plzELeCuawvYTt?usp=sharing
 
-We use the **original** CIC-IDS2017 release (the `MachineLearningCSV` files from UNB), not the corrected version by Engelen et al. (2021). The known problems of the original release that our cleaning addresses are duplicate rows, rows with identical features but different labels, NaN/infinite values, and the duplicated `Fwd Header Length.1` column. Labelling errors in the original flows are not corrected.
-
 ## How to run
 
-Run all commands from the project root with the virtual environment active. Steps 2–5 are run once per setup (`--setup paper` is the default; add `--setup extended` for the extension).
+Run all commands from the project root with the virtual environment active. (`--setup paper` is the default; add `--setup extended` for the extension).
 
 ```bash
 python src/preprocess.py                  # 1. clean data -> data/processed/clean.parquet
@@ -109,17 +107,6 @@ python src/tune.py --setup extended --families PortScan            # tune for on
 ```
 
 Model names: `rf`, `dql`, `mlp`, `mlp_cost`, `mlp_tuned`.
-
-## Configuration
-
-The experiment settings live in `src/splits.py` (`DEFAULTS` and `SETUPS`): seeds, split sizes (64/16/20% train/val/test of the known rows), and held-out families. Any of them can be overridden in the `splits:` section of `config.yaml` (empty by default), for example:
-
-```yaml
-splits:
-  seeds: [0, 1, 2]
-```
-
-An override in `config.yaml` applies to **both** setups. Model hyperparameters are set in `src/models/`, the tuning grid in `src/tune.py`, and the 1% false-alarm budget (`TARGET_FPR`) in `src/evaluate.py`.
 
 ## Evaluation
 

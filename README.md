@@ -1,6 +1,7 @@
 # Is Deep Reinforcement Learning Necessary for Detecting Unknown Network Attacks?
 
-CS 9833A – Machine Learning in Cybersecurity, Western University (Fall 2026)
+CS 9833A - Machine Learning in Cybersecurity, Western University (Fall 2026)
+
 Authors: Nilufer Karaman, Mona Sabeti
 
 ## Overview
@@ -72,7 +73,7 @@ pip install -r requirements.txt
 The dataset is not stored in this repository because the files are too large for GitHub.
 
 1. **Raw data:** download `MachineLearningCSV.zip` from the [CIC-IDS2017 page](https://www.unb.ca/cic/datasets/ids-2017.html) and place the 8 CSV files in `data/raw/`.
-2. **Google Drive copy** (raw data, processed data, results): TODO add link
+2. **Google Drive copy** (raw data, processed data, results): https://drive.google.com/drive/folders/1j2WK_qFh6PAGAxD0T1plzELeCuawvYTt?usp=sharing
 
 We use the **original** CIC-IDS2017 release (the `MachineLearningCSV` files from UNB), not the corrected version by Engelen et al. (2021). The known problems of the original release that our cleaning addresses are duplicate rows, rows with identical features but different labels, NaN/infinite values, and the duplicated `Fwd Header Length.1` column. Labelling errors in the original flows are not corrected.
 

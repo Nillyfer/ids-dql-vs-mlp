@@ -25,7 +25,9 @@ Protocol for held-out family F and seed s
      validation, which simulates a zero-day attack.
   2. All other rows (Benign + the known attack families) are split, stratified
      by family, into train / val / test (64 / 16 / 20 % by default).
-  3. A StandardScaler is fit on TRAIN only, then applied to val and test.
+  3. Missing values (NaN/inf in the raw data) are filled with the column mean
+     of TRAIN only; then a StandardScaler is fit on TRAIN only and applied to
+     val and test.
   4. Split indices are saved in data/processed/splits/ and reused, so every
      model and both teammates get identical splits. The seed only changes how
      the known rows are divided; F is always entirely in test.
@@ -219,6 +221,25 @@ class Split:
         }).fillna(0).astype(int)
 
 
+def _train_means(X_train: np.ndarray) -> np.ndarray:
+    """Column means of the training rows, ignoring NaN/inf (0 if a column has
+    no finite training value)."""
+    finite = np.isfinite(X_train)
+    n = finite.sum(axis=0)
+    total = np.where(finite, X_train, 0).sum(axis=0, dtype=np.float64)
+    return np.divide(total, n, out=np.zeros_like(total), where=n > 0).astype(np.float32)
+
+
+def _fill_missing(X: np.ndarray, col_mean: np.ndarray) -> np.ndarray:
+    """Replace NaN/inf in X with col_mean (copies only if something is missing)."""
+    bad = ~np.isfinite(X)
+    if not bad.any():
+        return X
+    X = X.copy()
+    X[bad] = np.broadcast_to(col_mean, X.shape)[bad]
+    return X
+
+
 def _assemble(holdout, seed, train, val, test, drop_port) -> Split:
     X_all, meta, feats = _load()
     cols, names = _feature_columns(feats, drop_port)
@@ -228,10 +249,16 @@ def _assemble(holdout, seed, train, val, test, drop_port) -> Split:
     def take(idx):
         return X_all[np.ix_(idx, cols)] if len(cols) < X_all.shape[1] else X_all[idx]
 
+    X_tr, X_va, X_te = take(train), take(val), take(test)
+
+    # Missing values (NaN/inf in the raw data) -> column mean of TRAIN only
+    col_mean = _train_means(X_tr)
+    X_tr, X_va, X_te = (_fill_missing(X, col_mean) for X in (X_tr, X_va, X_te))
+
     scaler = StandardScaler()
-    X_tr = scaler.fit_transform(take(train)).astype(np.float32)   # fit on train ONLY
-    X_va = scaler.transform(take(val)).astype(np.float32)
-    X_te = scaler.transform(take(test)).astype(np.float32)
+    X_tr = scaler.fit_transform(X_tr).astype(np.float32)   # fit on train ONLY
+    X_va = scaler.transform(X_va).astype(np.float32)
+    X_te = scaler.transform(X_te).astype(np.float32)
     return Split(holdout, seed, names,
                  X_tr, y[train], fam[train],
                  X_va, y[val], fam[val],

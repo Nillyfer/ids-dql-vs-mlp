@@ -9,12 +9,12 @@ Found 8 CSV files:
   Wednesday-workingHours.pcap_ISCX.csv: 692,703 rows
 Total rows loaded: 2,830,743  |  columns: 79
 Dropped identifier/duplicate columns: ['Fwd Header Length.1']
-Replaced NaN/inf with the column mean: 5,734 values in 2,867 rows
+Marked NaN/inf as missing: 5,734 values in 2,867 rows (filled later with the training-split column mean, in splits.py)
 Removed exact duplicate rows: 308,381
 Removed rows with identical features but conflicting labels: 1,396
 Dropped constant columns (8): ['Bwd PSH Flags', 'Bwd URG Flags', 'Fwd Avg Bytes/Bulk', 'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk', 'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate']
-Saved /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/data/processed/clean.parquet
-Saved /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/data/processed/clean.csv
+Saved /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/data/processed/clean.parquet
+Saved /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/data/processed/clean.csv
 
 Final dataset: 2,520,966 rows, 69 features
 Benign: 2,095,786  |  Attack: 425,180
@@ -30,4 +30,4 @@ WebAttack        2143
 Bot              1953
 Rare               47
 
-Also saved: /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/dataset_counts.csv  |  /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/cleaning_log.txt
+Also saved: /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/results/dataset/dataset_counts.csv  |  /Users/monasabeti/Desktop/CS 9833/Project/ids-dql-vs-mlp/results/dataset/cleaning_log.txt

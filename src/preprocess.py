@@ -105,12 +105,15 @@ def main() -> None:
     feature_cols = [c for c in df.columns if c not in ("Label", "Family")]
     df[feature_cols] = df[feature_cols].apply(pd.to_numeric, errors="coerce")
 
-    # ---------- 4. Replace inf / NaN with the column mean (same as the paper) ----------
+    # ---------- 4. Mark inf as missing (NaN) ----------
+    # NaN is NOT filled here: the column means must come from the training rows
+    # only, so splits.py fills NaN with the train means of each split (filling
+    # here with whole-dataset means would leak test information into training).
     df[feature_cols] = df[feature_cols].replace([np.inf, -np.inf], np.nan)
     n_missing = int(df[feature_cols].isna().sum().sum())
     rows_missing = int(df[feature_cols].isna().any(axis=1).sum())
-    df[feature_cols] = df[feature_cols].fillna(df[feature_cols].mean())
-    log(f"Replaced NaN/inf with the column mean: {n_missing:,} values in {rows_missing:,} rows")
+    log(f"Marked NaN/inf as missing: {n_missing:,} values in {rows_missing:,} rows "
+        "(filled later with the training-split column mean, in splits.py)")
 
     # ---------- 5. Remove duplicates ----------
     before = len(df)

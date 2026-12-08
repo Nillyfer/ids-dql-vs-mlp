@@ -131,7 +131,7 @@ Starting from 2,830,743 rows and 79 columns in the 8 CSV files:
 | Step | Effect |
 | --- | --- |
 | Duplicate column `Fwd Header Length.1` | 1 column dropped |
-| NaN / infinite values | 5,734 values in 2,867 rows replaced with the column mean (no rows removed) |
+| NaN / infinite values | 5,734 values in 2,867 rows kept as missing, then filled in `splits.py` with the column mean of the training split only (no rows removed) |
 | Exact duplicate rows | 308,381 rows removed |
 | Identical features with conflicting labels | 1,396 rows removed |
 | Constant columns | 8 columns dropped |

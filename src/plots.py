@@ -15,6 +15,8 @@ Saves to report/figures/<setup>/ (each figure as .png and .pdf):
     roc                ROC curves (all attacks, and unknown family only) vs benign
     training_curves    MLP train/val loss and DQL reward/loss per epoch
     family_recall      share of each test family flagged as attack, per model
+    threshold_effect   unknown-family recall at the default threshold vs at a
+                       threshold set on validation for 1% FPR (needs fixed_* columns)
 and results/<setup>/report_table.csv (mean +- std per model, ready to paste).
 
 A figure is skipped (with a message) when its input file does not exist yet.
@@ -38,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # One fixed color per model (the same in every figure), from a palette checked
 # for colorblind separation. Four of these are light on white, so bars get
 # value labels and every figure has a legend.
-MODEL_ORDER = ["dql", "dql_tuned", "mlp", "mlp_cost", "mlp_tuned", "rf"]
+MODEL_ORDER = ["dql", "dql_g0", "dql_tuned", "mlp", "mlp_cost", "mlp_tuned", "rf"]
 MODEL_COLORS = {
     "dql": "#257de0",        # blue
     "mlp": "#f47230",        # orange
@@ -46,12 +48,13 @@ MODEL_COLORS = {
     "mlp_tuned": "#f2a600",  # yellow
     "rf": "#ee7fac",         # magenta
     "dql_tuned": "#008a17",  # green (next slot of the same palette)
+    "dql_g0": "#8c564b",     # brown
 }
 MODEL_LABELS = {"dql": "DQL", "mlp": "MLP", "mlp_cost": "MLP (cost)",
                 "mlp_tuned": "MLP (tuned)", "rf": "RF",
-                "dql_tuned": "DQL (tuned)"}
+                "dql_tuned": "DQL (tuned)", "dql_g0": "DQL (γ=0)"}
 MODEL_MARKERS = {"dql": "o", "mlp": "s", "mlp_cost": "D", "mlp_tuned": "^", "rf": "v",
-                 "dql_tuned": "P"}
+                 "dql_tuned": "P", "dql_g0": "X"}
 TEXT = "#191919"
 TEXT_SECONDARY = "#666666"
 GRID = "#e5e5e5"
@@ -245,6 +248,65 @@ def plot_seed_spread(runs, out_dir):
              color=TEXT_SECONDARY, fontsize=7.5)
     fig.tight_layout()
     save(fig, out_dir, "seed_spread")
+
+
+def plot_threshold_effect(runs, out_dir):
+    """Unknown-family recall at the default threshold (hollow) vs at the threshold
+    set on VALIDATION benign rows for a fixed FPR (filled), per model and held-out
+    family. Same model, no retraining: only the threshold moves.
+    Needs the fixed_* columns written by evaluate.py (fixed_recall_unseen)."""
+    if "fixed_recall_unseen" not in runs.columns or runs["fixed_recall_unseen"].isna().all():
+        print("  skipped threshold_effect: no fixed_recall_unseen column in runs.csv")
+        return
+    runs = runs.dropna(subset=["fixed_recall_unseen"])
+    models = models_in(runs)
+    means = runs.groupby(["holdout", "model"])[["recall_unseen", "fixed_recall_unseen"]].mean()
+    target = runs["fixed_target_fpr"].iloc[0] if "fixed_target_fpr" in runs.columns else 0.01
+    # Held-out families sorted by the largest gain any model gets from the threshold
+    gain = (means["fixed_recall_unseen"] - means["recall_unseen"]).groupby("holdout").max()
+    holdouts = list(gain.sort_values(ascending=False).index)
+
+    row_gap, group_gap = 1.0, 1.2
+    fig, ax = plt.subplots(figsize=(7.5, 0.15 * len(models) * len(holdouts) + 1.4))
+    y, yticks = 0.0, []
+    for holdout in holdouts:
+        start = y
+        for model in models:
+            if (holdout, model) not in means.index:
+                continue
+            default, fixed = means.loc[(holdout, model)]
+            color = MODEL_COLORS[model]
+            ax.plot([default, fixed], [y, y], color=color, lw=1.5, alpha=0.6, zorder=2)
+            ax.scatter(default, y, s=34, facecolor="white", edgecolor=color,
+                       marker=MODEL_MARKERS[model], linewidth=1.4, zorder=3)
+            ax.scatter(fixed, y, s=34, color=color, marker=MODEL_MARKERS[model],
+                       edgecolor="white", linewidth=0.6, zorder=4, label=label(model, runs))
+            if model == "rf" and fixed - default > 0.1:   # label the big jumps
+                ax.annotate(f"{default:.1%} → {fixed:.1%}", (fixed, y), xytext=(6, -3),
+                            textcoords="offset points", fontsize=7.5, color=TEXT)
+            y += row_gap
+        yticks.append(((start + y - row_gap) / 2, holdout))
+        y += group_gap
+    ax.set_yticks([p for p, _ in yticks], [f"{h} unknown" for _, h in yticks])
+    ax.invert_yaxis()
+    ax.tick_params(axis="y", length=0)
+    ax.grid(True, axis="x")
+    ax.grid(False, axis="y")
+    ax.set_xlim(-0.02, 1.08)
+    ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.set_xlabel("Recall on the unknown family (mean over seeds)")
+    ax.set_title(f"Same models, only the threshold moves: default vs {target:.0%} FPR "
+                 "set on validation", loc="left")
+    # One legend entry per model (filled marker), plus the hollow/filled meaning
+    handles, labels = {}, {}
+    for h, l in zip(*ax.get_legend_handles_labels()):
+        handles.setdefault(l, h)
+    ax.legend(list(handles.values()), list(handles), loc="lower right", fontsize=7.5)
+    fig.text(0.0, -0.06, f"Hollow: default threshold (0.5; DQL: Q(attack) > Q(benign)). "
+             f"Filled: threshold flagging {target:.0%} of benign validation rows,\n"
+             "applied to test (no retraining). MLP (tuned) already uses this threshold, so its markers coincide.", color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "threshold_effect")
 
 
 def report_table(runs, setup):
@@ -467,6 +529,7 @@ def main():
         plot_known_vs_unseen(runs, out_dir)
         plot_cost_vs_f1(runs, out_dir, tuning_time)
         plot_seed_spread(runs, out_dir)
+        plot_threshold_effect(runs, out_dir)
         report_table(runs, args.setup)
 
     counts = read(ROOT / "results/dataset/dataset_counts.csv")

@@ -309,6 +309,63 @@ def plot_threshold_effect(runs, out_dir):
     save(fig, out_dir, "threshold_effect")
 
 
+def plot_port_ablation(with_port, no_port, out_dir, model="dql", seed=0):
+    """Destination-port ablation: recall on the unknown family (left) and on the
+    known attacks (right) with and without the Destination Port feature, per
+    held-out family. with_port / no_port are runs tables of the same setup;
+    the grey band is the range over every seed of `with_port`, to show seed noise."""
+    with_port = with_port[with_port["model"] == model]
+    no_port = no_port[(no_port["model"] == model) & (no_port["seed"] == seed)]
+    one = with_port[with_port["seed"] == seed].set_index("holdout")
+    no = no_port.set_index("holdout")
+    holdouts = [h for h in one.index if h in no.index]
+    # Sorted by how much unknown-family recall falls without the port
+    holdouts.sort(key=lambda h: no.loc[h, "recall_unseen"] - one.loc[h, "recall_unseen"])
+    band = with_port.groupby("holdout")[["recall_unseen", "recall_known"]].agg(["min", "max"])
+    n_seeds = with_port["seed"].nunique()
+    color = MODEL_COLORS.get(model, TEXT)
+
+    panels = [("recall_unseen", "Recall on the unknown family"),
+              ("recall_known", "Recall on known attacks")]
+    fig, axes = plt.subplots(1, 2, figsize=(8.5, 0.5 * len(holdouts) + 1.4), sharey=True,
+                             gridspec_kw={"width_ratios": [2, 1]})
+    y = np.arange(len(holdouts))
+    for ax, (metric, title) in zip(axes, panels):
+        for i, h in enumerate(holdouts):
+            lo, hi = band.loc[h, (metric, "min")], band.loc[h, (metric, "max")]
+            ax.barh(i, max(hi - lo, 0.004), left=lo, height=0.45, color="#bbbbbb", alpha=0.45,
+                    zorder=1, label=f"With port, range over {n_seeds} seeds" if i == 0 else None)
+            a, b = one.loc[h, metric], no.loc[h, metric]
+            ax.plot([a, b], [i, i], color=TEXT_SECONDARY, lw=1.2, zorder=2)
+            ax.scatter(a, i, s=40, facecolor="white", edgecolor=TEXT_SECONDARY, linewidth=1.4,
+                       zorder=3, label=f"With port (seed {seed})" if i == 0 else None)
+            ax.scatter(b, i, s=40, color=color, edgecolor="white", linewidth=0.6, zorder=4,
+                       label=f"Without port (seed {seed})" if i == 0 else None)
+            if metric == "recall_unseen" and abs(a - b) > 0.02:
+                ax.annotate(f"{a:.1%} → {b:.1%}", (max(a, b), i), xytext=(8, -3),
+                            textcoords="offset points", fontsize=7.5, color=TEXT)
+        ax.set_title(title, loc="left")
+        ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+        ax.grid(True, axis="x")
+        ax.grid(False, axis="y")
+        ax.tick_params(axis="y", length=0)
+    axes[0].set_xlim(-0.02, 0.85)
+    axes[1].set_xlim(0.9, 1.0)
+    axes[1].set_xticks([0.9, 0.95, 1.0])
+    axes[0].set_yticks(y, [f"{h} unknown" for h in holdouts])
+    axes[0].invert_yaxis()
+    axes[0].legend(loc="lower right", fontsize=7.5)
+    avg_with, avg_no = one.loc[holdouts, "recall_unseen"].mean(), no["recall_unseen"].mean()
+    fig.suptitle(f"{label(model)} without Destination Port: unknown-family recall falls "
+                 f"from {avg_with:.1%} to {avg_no:.1%} on average", x=0.01, ha="left",
+                 fontsize=10, fontweight="bold")
+    fig.text(0.0, -0.03, f"Extended setup, seed {seed}, one model only. Known-attack recall "
+             "barely changes (note the zoomed axis, 90-100%).",
+             color=TEXT_SECONDARY, fontsize=7.5)
+    fig.tight_layout()
+    save(fig, out_dir, "port_ablation")
+
+
 def report_table(runs, setup):
     """mean +- std per held-out family and model, for the report."""
     metrics = ["accuracy", "precision", "recall", "f1", "recall_known", "recall_unseen",

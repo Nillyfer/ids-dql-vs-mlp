@@ -8,7 +8,7 @@ import time
 
 from models.mlp import train_mlp, train_mlp_cost, train_mlp_tuned
 from models.rf import train_rf
-from models.dql import train_dql, train_dql_tuned
+from models.dql import train_dql, train_dql_gamma0, train_dql_tuned
 from tune import load_tuned_config
 from tune_dql import load_tuned_dql_config
 
@@ -19,6 +19,7 @@ MODELS = {
     "mlp_cost": train_mlp_cost,
     "mlp_tuned": train_mlp_tuned,   # needs results/<setup>/mlp_tuned.json from tune.py
     "dql": train_dql,
+    "dql_g0": train_dql_gamma0,     # paper DQL with gamma = 0
     "dql_tuned": train_dql_tuned,   # needs results/<setup>/dql_tuned.json from tune_dql.py
 }
 

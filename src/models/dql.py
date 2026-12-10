@@ -201,6 +201,14 @@ def train_dql(X_train, y_train, random_state=0):
     return DQL(X_train.shape[1], seed=random_state).fit(X_train, y_train)
 
 
+def train_dql_gamma0(X_train, y_train, random_state=0):
+    """The paper DQL with gamma = 0 (no future-reward term), everything else
+    unchanged. The next flow does not depend on the action, so in theory the
+    gamma term is the same for both actions and cannot change the decision;
+    this model checks that in practice."""
+    return DQL(X_train.shape[1], gamma=0.0, seed=random_state).fit(X_train, y_train)
+
+
 def train_dql_tuned(X_train, y_train, tuned_config, X_val=None, y_val=None, random_state=0):
     """Tuned DQL: the paper DQL with the learning rate and epochs tune_dql.py
     picked for this held-out family (same method as mlp_tuned).

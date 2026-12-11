@@ -1,0 +1,3 @@
+holdout,setup,inner_folds,settings_tried,seeds,subsample,tuning_time_s
+PortScan,paper,2,20,3,0.2,578.1055278778076
+DDoS,paper,2,20,3,0.2,16768.69010090828

@@ -1,0 +1,148 @@
+
+dql_g0 | held-out: PortScan | seed: 0
+epoch  1  avg reward +0.9534  loss 0.0611  eps 0.010  10s
+epoch  2  avg reward +0.9692  loss 0.0375  eps 0.010  20s
+epoch  3  avg reward +0.9721  loss 0.0301  eps 0.010  29s
+epoch  4  avg reward +0.9740  loss 0.0263  eps 0.010  39s
+epoch  5  avg reward +0.9763  loss 0.0229  eps 0.010  49s
+epoch  6  avg reward +0.9772  loss 0.0205  eps 0.010  59s
+epoch  7  avg reward +0.9774  loss 0.0209  eps 0.010  69s
+epoch  8  avg reward +0.9782  loss 0.0192  eps 0.010  79s
+epoch  9  avg reward +0.9783  loss 0.0191  eps 0.010  88s
+epoch 10  avg reward +0.9780  loss 0.0181  eps 0.010  98s
+  f1 0.5796 | recall_unseen 0.0015 | train 98.6s
+
+dql_g0 | held-out: PortScan | seed: 1
+epoch  1  avg reward +0.9536  loss 0.0599  eps 0.010  10s
+epoch  2  avg reward +0.9679  loss 0.0389  eps 0.010  19s
+epoch  3  avg reward +0.9712  loss 0.0345  eps 0.010  29s
+epoch  4  avg reward +0.9737  loss 0.0278  eps 0.010  39s
+epoch  5  avg reward +0.9752  loss 0.0247  eps 0.010  49s
+epoch  6  avg reward +0.9766  loss 0.0225  eps 0.010  58s
+epoch  7  avg reward +0.9772  loss 0.0216  eps 0.010  68s
+epoch  8  avg reward +0.9777  loss 0.0204  eps 0.010  78s
+epoch  9  avg reward +0.9780  loss 0.0196  eps 0.010  87s
+epoch 10  avg reward +0.9791  loss 0.0176  eps 0.010  97s
+  f1 0.5731 | recall_unseen 0.0018 | train 97.2s
+
+dql_g0 | held-out: PortScan | seed: 2
+epoch  1  avg reward +0.9529  loss 0.0602  eps 0.010  10s
+epoch  2  avg reward +0.9684  loss 0.0368  eps 0.010  20s
+epoch  3  avg reward +0.9720  loss 0.0317  eps 0.010  29s
+epoch  4  avg reward +0.9729  loss 0.0291  eps 0.010  39s
+epoch  5  avg reward +0.9754  loss 0.0244  eps 0.010  48s
+epoch  6  avg reward +0.9763  loss 0.0228  eps 0.010  58s
+epoch  7  avg reward +0.9766  loss 0.0216  eps 0.010  68s
+epoch  8  avg reward +0.9772  loss 0.0212  eps 0.010  78s
+epoch  9  avg reward +0.9735  loss 0.0277  eps 0.010  87s
+epoch 10  avg reward +0.9759  loss 0.0241  eps 0.010  97s
+  f1 0.5822 | recall_unseen 0.0020 | train 97.0s
+
+dql_g0 | held-out: PortScan | seed: 3
+epoch  1  avg reward +0.9532  loss 0.0566  eps 0.010  10s
+epoch  2  avg reward +0.9679  loss 0.0486  eps 0.010  19s
+epoch  3  avg reward +0.9715  loss 0.0317  eps 0.010  29s
+epoch  4  avg reward +0.9732  loss 0.0274  eps 0.010  39s
+epoch  5  avg reward +0.9757  loss 0.0233  eps 0.010  48s
+epoch  6  avg reward +0.9767  loss 0.0219  eps 0.010  58s
+epoch  7  avg reward +0.9774  loss 0.0208  eps 0.010  68s
+epoch  8  avg reward +0.9776  loss 0.0201  eps 0.010  77s
+epoch  9  avg reward +0.9782  loss 0.0191  eps 0.010  87s
+epoch 10  avg reward +0.9780  loss 0.0197  eps 0.010  96s
+  f1 0.5820 | recall_unseen 0.0016 | train 96.4s
+
+dql_g0 | held-out: PortScan | seed: 4
+epoch  1  avg reward +0.9537  loss 0.0573  eps 0.010  10s
+epoch  2  avg reward +0.9677  loss 0.0383  eps 0.010  19s
+epoch  3  avg reward +0.9707  loss 0.0331  eps 0.010  29s
+epoch  4  avg reward +0.9737  loss 0.0273  eps 0.010  38s
+epoch  5  avg reward +0.9750  loss 0.0239  eps 0.010  48s
+epoch  6  avg reward +0.9754  loss 0.0309  eps 0.010  57s
+epoch  7  avg reward +0.9767  loss 0.0225  eps 0.010  67s
+epoch  8  avg reward +0.9771  loss 0.0217  eps 0.010  76s
+epoch  9  avg reward +0.9777  loss 0.0201  eps 0.010  85s
+epoch 10  avg reward +0.9785  loss 0.0190  eps 0.010  95s
+  f1 0.5822 | recall_unseen 0.0016 | train 95.0s
+
+dql_g0 | held-out: DDoS | seed: 0
+epoch  1  avg reward +0.9340  loss 0.0828  eps 0.010  9s
+epoch  2  avg reward +0.9482  loss 0.0719  eps 0.010  19s
+epoch  3  avg reward +0.9501  loss 0.0605  eps 0.010  28s
+epoch  4  avg reward +0.9530  loss 0.0575  eps 0.010  37s
+epoch  5  avg reward +0.9535  loss 0.0563  eps 0.010  47s
+epoch  6  avg reward +0.9584  loss 0.0501  eps 0.010  56s
+epoch  7  avg reward +0.9660  loss 0.0374  eps 0.010  65s
+epoch  8  avg reward +0.9643  loss 0.0402  eps 0.010  74s
+epoch  9  avg reward +0.9697  loss 0.0352  eps 0.010  84s
+epoch 10  avg reward +0.9658  loss 0.0385  eps 0.010  93s
+  f1 0.8257 | recall_unseen 0.6232 | train 92.9s
+
+dql_g0 | held-out: DDoS | seed: 1
+epoch  1  avg reward +0.9328  loss 0.0879  eps 0.010  9s
+epoch  2  avg reward +0.9477  loss 0.0672  eps 0.010  18s
+epoch  3  avg reward +0.9504  loss 0.0625  eps 0.010  28s
+epoch  4  avg reward +0.9519  loss 0.0611  eps 0.010  37s
+epoch  5  avg reward +0.9533  loss 0.0573  eps 0.010  46s
+epoch  6  avg reward +0.9549  loss 0.0522  eps 0.010  55s
+epoch  7  avg reward +0.9567  loss 0.0529  eps 0.010  65s
+epoch  8  avg reward +0.9627  loss 0.0439  eps 0.010  74s
+epoch  9  avg reward +0.9640  loss 0.0370  eps 0.010  83s
+epoch 10  avg reward +0.9692  loss 0.0325  eps 0.010  92s
+  f1 0.8284 | recall_unseen 0.6243 | train 92.1s
+
+dql_g0 | held-out: DDoS | seed: 2
+epoch  1  avg reward +0.9340  loss 0.0918  eps 0.010  9s
+epoch  2  avg reward +0.9475  loss 0.0687  eps 0.010  18s
+epoch  3  avg reward +0.9498  loss 0.0647  eps 0.010  28s
+epoch  4  avg reward +0.9523  loss 0.0599  eps 0.010  37s
+epoch  5  avg reward +0.9536  loss 0.0574  eps 0.010  46s
+epoch  6  avg reward +0.9541  loss 0.0577  eps 0.010  56s
+epoch  7  avg reward +0.9556  loss 0.0528  eps 0.010  65s
+epoch  8  avg reward +0.9560  loss 0.0563  eps 0.010  74s
+epoch  9  avg reward +0.9653  loss 0.0403  eps 0.010  83s
+epoch 10  avg reward +0.9611  loss 0.0457  eps 0.010  93s
+  f1 0.8257 | recall_unseen 0.5853 | train 92.6s
+
+dql_g0 | held-out: DDoS | seed: 3
+epoch  1  avg reward +0.9334  loss 0.0877  eps 0.010  9s
+epoch  2  avg reward +0.9475  loss 0.0671  eps 0.010  19s
+epoch  3  avg reward +0.9498  loss 0.0620  eps 0.010  28s
+epoch  4  avg reward +0.9521  loss 0.0570  eps 0.010  37s
+epoch  5  avg reward +0.9537  loss 0.0575  eps 0.010  46s
+epoch  6  avg reward +0.9545  loss 0.0533  eps 0.010  55s
+epoch  7  avg reward +0.9553  loss 0.0545  eps 0.010  65s
+epoch  8  avg reward +0.9594  loss 0.0478  eps 0.010  74s
+epoch  9  avg reward +0.9682  loss 0.0356  eps 0.010  83s
+epoch 10  avg reward +0.9719  loss 0.0310  eps 0.010  92s
+  f1 0.8487 | recall_unseen 0.6353 | train 92.5s
+
+dql_g0 | held-out: DDoS | seed: 4
+epoch  1  avg reward +0.9333  loss 0.0997  eps 0.010  9s
+epoch  2  avg reward +0.9480  loss 0.0686  eps 0.010  18s
+epoch  3  avg reward +0.9492  loss 0.0629  eps 0.010  28s
+epoch  4  avg reward +0.9505  loss 0.0613  eps 0.010  37s
+epoch  5  avg reward +0.9528  loss 0.0579  eps 0.010  47s
+epoch  6  avg reward +0.9539  loss 0.0562  eps 0.010  56s
+epoch  7  avg reward +0.9553  loss 0.0557  eps 0.010  65s
+epoch  8  avg reward +0.9599  loss 0.0502  eps 0.010  75s
+epoch  9  avg reward +0.9681  loss 0.0379  eps 0.010  84s
+epoch 10  avg reward +0.9701  loss 0.0347  eps 0.010  94s
+  f1 0.8374 | recall_unseen 0.6297 | train 93.6s
+
+Saved /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/paper/summary.csv
+                    accuracy  precision  recall      f1  recall_known  recall_unseen  false_positive_rate
+holdout  model                                                                                           
+DDoS     dql          0.9060     0.9694  0.7155  0.8233        0.9659         0.6045               0.0100
+         dql_g0       0.9113     0.9812  0.7241  0.8332        0.9599         0.6195               0.0062
+         dql_tuned    0.8855     0.9661  0.6484  0.7758        0.6852         0.6321               0.0100
+         mlp          0.9088     0.9867  0.7118  0.8269        0.9889         0.5889               0.0043
+         mlp_cost     0.8967     0.9747  0.6806  0.8003        0.9693         0.5525               0.0080
+         mlp_tuned    0.8977     0.8978  0.7511  0.8179        0.9997         0.6408               0.0377
+         rf           0.9223     0.9992  0.7466  0.8546        0.9983         0.6350               0.0003
+PortScan dql          0.8388     0.9846  0.4080  0.5769        0.9770         0.0025               0.0024
+         dql_g0       0.8386     0.9712  0.4134  0.5798        0.9910         0.0017               0.0046
+         dql_tuned    0.8350     0.9383  0.4150  0.5755        0.9927         0.0033               0.0101
+         mlp          0.8407     0.9883  0.4136  0.5832        0.9912         0.0019               0.0018
+         mlp_cost     0.8402     0.9872  0.4124  0.5817        0.9887         0.0016               0.0020
+         mlp_tuned    0.8162     0.8089  0.4160  0.5494        0.9963         0.0024               0.0363
+         rf           0.8427     0.9994  0.4165  0.5879        0.9986         0.0016               0.0001

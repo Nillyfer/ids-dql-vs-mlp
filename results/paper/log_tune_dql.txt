@@ -1,0 +1,72 @@
+
+=== held-out PortScan: pretend zero-days = ['DDoS', 'DoS'] ===
+lr 0.0001 | seed 0 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.8138, 0.7305, 0.7251, 0.8453, 0.9407] (19s)
+lr 0.0001 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9093, 0.908, 0.914, 0.9118, 0.9272] (18s)
+lr 0.0001 | seed 1 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9275, 0.8731, 0.9401, 0.9588, 0.9584] (18s)
+lr 0.0001 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9183, 0.907, 0.9393, 0.9493, 0.9562] (18s)
+lr 0.0001 | seed 2 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9048, 0.6994, 0.7154, 0.8597, 0.9649] (18s)
+lr 0.0001 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.939, 0.9161, 0.9052, 0.9201, 0.9536] (18s)
+lr 0.0003 | seed 0 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9614, 0.9593, 0.9631, 0.9648, 0.9785] (69s)
+lr 0.0003 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9282, 0.9354, 0.9386, 0.924, 0.9156] (18s)
+lr 0.0003 | seed 1 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9253, 0.9563, 0.9787, 0.9854, 0.9416] (18s)
+lr 0.0003 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9745, 0.956, 0.9608, 0.9526, 0.9515] (18s)
+lr 0.0003 | seed 2 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9281, 0.9744, 0.9669, 0.9761, 0.9822] (18s)
+lr 0.0003 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9479, 0.9242, 0.9019, 0.9137, 0.9262] (18s)
+lr 0.001 | seed 0 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9754, 0.9755, 0.9863, 0.9422, 0.9704] (19s)
+lr 0.001 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9274, 0.9379, 0.9167, 0.9237, 0.9135] (18s)
+lr 0.001 | seed 1 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9552, 0.9805, 0.9811, 0.9827, 0.9744] (22s)
+lr 0.001 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9242, 0.9027, 0.9253, 0.7244, 0.9319] (26s)
+lr 0.001 | seed 2 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9575, 0.9566, 0.9507, 0.9836, 0.9836] (27s)
+lr 0.001 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9124, 0.9473, 0.9328, 0.9301, 0.9366] (31s)
+lr 0.003 | seed 0 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9232, 0.8285, 0.8703, 0.9008, 0.9166] (31s)
+lr 0.003 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9027, 0.9105, 0.9304, 0.9237, 0.9212] (27s)
+lr 0.003 | seed 1 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9881, 0.9876, 0.9914, 0.9862, 0.9435] (26s)
+lr 0.003 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9294, 0.8814, 0.7064, 0.9008, 0.9143] (26s)
+lr 0.003 | seed 2 | pretend DDoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9086, 0.8617, 0.7571, 0.8777, 0.9587] (26s)
+lr 0.003 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.8653, 0.9189, 0.8974, 0.9001, 0.7294] (26s)
+
+Inner AUC per setting (mean over folds and seeds):
+epochs             1       2       3       5       10
+learning_rate                                        
+0.0001         0.9021  0.8390  0.8565  0.9075  0.9502
+0.0003         0.9442  0.9510  0.9517  0.9528  0.9493
+0.0010         0.9420  0.9501  0.9488  0.9145  0.9517
+0.0030         0.9195  0.8981  0.8588  0.9149  0.8973
+chosen for PortScan: lr 0.0003, 5 epochs | inner AUC 0.9528 | tuning took 9.6 min
+
+=== held-out DDoS: pretend zero-days = ['DoS', 'PortScan'] ===
+lr 0.0001 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.8884, 0.8661, 0.8433, 0.7925, 0.3313] (255s)
+lr 0.0001 | seed 0 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.3215, 0.2312, 0.2079, 0.2105, 0.6146] (26s)
+lr 0.0001 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9018, 0.9034, 0.9001, 0.4819, 0.3996] (1180s)
+lr 0.0001 | seed 1 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.606, 0.348, 0.3226, 0.2917, 0.7718] (3031s)
+lr 0.0001 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.9149, 0.9098, 0.9043, 0.7631, 0.3801] (3495s)
+lr 0.0001 | seed 2 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.6951, 0.8516, 0.8921, 0.5611, 0.5411] (2904s)
+lr 0.0003 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.4707, 0.8473, 0.9059, 0.9018, 0.896] (3697s)
+lr 0.0003 | seed 0 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.1911, 0.1948, 0.5343, 0.6713, 0.7028] (217s)
+lr 0.0003 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.4042, 0.302, 0.2039, 0.3098, 0.2243] (136s)
+lr 0.0003 | seed 1 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.879, 0.8447, 0.7609, 0.6879, 0.3151] (1425s)
+lr 0.0003 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.7902, 0.5019, 0.5537, 0.4712, 0.2895] (51s)
+lr 0.0003 | seed 2 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.4283, 0.4155, 0.1898, 0.6207, 0.4761] (20s)
+lr 0.001 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.8579, 0.894, 0.8778, 0.879, 0.1117] (19s)
+lr 0.001 | seed 0 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.1564, 0.2899, 0.5558, 0.6502, 0.7155] (119s)
+lr 0.001 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.5028, 0.8576, 0.3592, 0.3338, 0.4628] (18s)
+lr 0.001 | seed 1 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.8276, 0.3949, 0.5876, 0.168, 0.687] (19s)
+lr 0.001 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.8569, 0.9122, 0.9341, 0.5327, 0.8875] (18s)
+lr 0.001 | seed 2 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.6791, 0.7536, 0.6301, 0.496, 0.5735] (19s)
+lr 0.003 | seed 0 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.799, 0.9222, 0.6333, 0.8356, 0.1828] (18s)
+lr 0.003 | seed 0 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.7233, 0.6554, 0.2942, 0.8008, 0.7379] (19s)
+lr 0.003 | seed 1 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.2666, 0.3251, 0.083, 0.262, 0.0844] (18s)
+lr 0.003 | seed 1 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.8778, 0.6764, 0.5829, 0.9152, 0.74] (19s)
+lr 0.003 | seed 2 | pretend DoS: AUC after [1, 2, 3, 5, 10] epochs = [0.822, 0.9011, 0.7414, 0.1681, 0.5304] (18s)
+lr 0.003 | seed 2 | pretend PortScan: AUC after [1, 2, 3, 5, 10] epochs = [0.6321, 0.2619, 0.1803, 0.6236, 0.6935] (19s)
+
+Inner AUC per setting (mean over folds and seeds):
+epochs             1       2       3       5       10
+learning_rate                                        
+0.0001         0.7213  0.6850  0.6784  0.5168  0.5064
+0.0003         0.5272  0.5177  0.5248  0.6105  0.4840
+0.0010         0.6468  0.6837  0.6574  0.5099  0.5730
+0.0030         0.6868  0.6237  0.4192  0.6009  0.4948
+chosen for DDoS: lr 0.0001, 1 epochs | inner AUC 0.7213 | tuning took 279.5 min
+
+Saved /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/paper/dql_tuned.json, tuning_dql.csv and tuning_time_dql.csv in /Users/nilufer/Documents/GitHub/ids-dql-vs-mlp/results/paper

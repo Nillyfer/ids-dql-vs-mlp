@@ -8,8 +8,9 @@ import time
 
 from models.mlp import train_mlp, train_mlp_cost, train_mlp_tuned
 from models.rf import train_rf
-from models.dql import train_dql
+from models.dql import train_dql, train_dql_gamma0, train_dql_tuned
 from tune import load_tuned_config
+from tune_dql import load_tuned_dql_config
 
 # Training function for each model
 MODELS = {
@@ -18,11 +19,14 @@ MODELS = {
     "mlp_cost": train_mlp_cost,
     "mlp_tuned": train_mlp_tuned,   # needs results/<setup>/mlp_tuned.json from tune.py
     "dql": train_dql,
+    "dql_g0": train_dql_gamma0,     # paper DQL with gamma = 0
+    "dql_tuned": train_dql_tuned,   # needs results/<setup>/dql_tuned.json from tune_dql.py
 }
 
 # Models that also get the validation set (to watch the validation loss).
 # RF uses the paper's fixed settings, so it does not need it.
-USES_VALIDATION = {"mlp", "mlp_cost", "mlp_tuned"}
+# dql_tuned only uses it to set its threshold.
+USES_VALIDATION = {"mlp", "mlp_cost", "mlp_tuned", "dql_tuned"}
 
 
 def train_model(model_name, split, seed, setup="paper"):
@@ -38,6 +42,8 @@ def train_model(model_name, split, seed, setup="paper"):
     if model_name == "mlp_tuned":
         # Settings tune.py picked for this held-out family
         extra["tuned_config"] = load_tuned_config(split.holdout, setup)
+    if model_name == "dql_tuned":
+        extra["tuned_config"] = load_tuned_dql_config(split.holdout, setup)
 
     start = time.time()
     model = train_function(split.X_train, split.y_train, random_state=seed, **extra)

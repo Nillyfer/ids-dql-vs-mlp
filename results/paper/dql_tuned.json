@@ -1,0 +1,58 @@
+{
+  "PortScan": {
+    "settings": {
+      "learning_rate": 0.0003,
+      "epochs": 5
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.9527589107507306,
+      "inner_recall_unseen": 0.6828378335735975,
+      "inner_fpr": 0.009887890192429654,
+      "inner_recall_known": 0.9499885448447946
+    },
+    "inner_per_fold": {
+      "DDoS": {
+        "inner_auc_unseen": 0.9754264955662281,
+        "inner_recall_unseen": 0.6369299873059272,
+        "inner_fpr": 0.010073778949440245,
+        "inner_recall_known": 0.9014417904024102
+      },
+      "DoS": {
+        "inner_auc_unseen": 0.9300913259352331,
+        "inner_recall_unseen": 0.7287456798412677,
+        "inner_fpr": 0.009702001435419065,
+        "inner_recall_known": 0.998535299287179
+      }
+    }
+  },
+  "DDoS": {
+    "settings": {
+      "learning_rate": 0.0001,
+      "epochs": 1
+    },
+    "target_fpr": 0.01,
+    "selected_by": "inner_auc_unseen",
+    "inner": {
+      "inner_auc_unseen": 0.7212842035444377,
+      "inner_recall_unseen": 0.34143383524421284,
+      "inner_fpr": 0.010126463998218649,
+      "inner_recall_known": 0.48936076742430484
+    },
+    "inner_per_fold": {
+      "DoS": {
+        "inner_auc_unseen": 0.9017017965185089,
+        "inner_recall_unseen": 0.6800284926035439,
+        "inner_fpr": 0.009898824825194984,
+        "inner_recall_known": 0.1342842634907446
+      },
+      "PortScan": {
+        "inner_auc_unseen": 0.5408666105703667,
+        "inner_recall_unseen": 0.002839177884881724,
+        "inner_fpr": 0.010354103171242314,
+        "inner_recall_known": 0.8444372713578652
+      }
+    }
+  }
+}
